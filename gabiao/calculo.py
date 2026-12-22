@@ -249,15 +249,18 @@ def tomb_desl(s, phi, coes, c):
             "deslizamento": _razao(R, s["H"], c["FS"]["deslizamento"])}
 
 
-def interna(s, inferior, inclinacao, gamma_f, FS_tela):
-    """Pressão lateral e junta entre blocos. s: esforços na junta; inferior: bloco de baixo (h, mat)."""
+def interna(s, inferior, inclinacao, gamma_f, FS_tela, desloc=0.0):
+    """Pressão lateral e junta entre blocos. s: esforços na junta; inferior: bloco de baixo (h, mat); desloc: recuo da
+    frente do bloco de cima, que reduz a pressão na face do bloco de baixo por 1 − a/(h·tan φ) (Red. coeff. by offset
+    of top block; regra medida nos relatórios do GEO5)."""
     m, h = inferior["mat"], inferior["h"]
     B, N = s["d"], s["N"]
-    util = B - 2 * abs(s["e"])
+    util = B - 2 * max(s["e"], 0)          # como no GEO5: a largura só se reduz se a resultante vai para a frente
     if util <= EPS or N <= EPS:
         return {"erro": "a resultante cai fora da junta (B − 2e ≤ 0)", "ok": False}
     f = math.radians(m["phi"])
-    sigma = N / util + m["gamma"] * h * math.cos(math.radians(inclinacao)) / 2
+    red = max(0.0, 1 - desloc / (h * math.tan(f)))
+    sigma = red * N / util + m["gamma"] * h * math.cos(math.radians(inclinacao)) / 2
     Kr, Ka = 1 - math.sin(f), math.tan(math.pi / 4 - f / 2) ** 2
     Tr, Ta = sigma * Kr, sigma * Ka - 2 * m["c"] * math.sqrt(Ka)
     T = max(0.5 * Tr + 0.5 * Ta, 0)
@@ -266,7 +269,7 @@ def interna(s, inferior, inclinacao, gamma_f, FS_tela):
     Q = max(s["H"], 0)
     Qtr = (N * math.tan(f) + m["c"] * B) / gamma_f
     Ft = Fs + max(0, Q - Qtr) / Dupp
-    out = {"sigma": sigma, "Kr": Kr, "Ka": Ka, "Tr": Tr, "Ta": Ta, "T": T, "Dtotal": Dtot, "Dupp": Dupp,
+    out = {"red": red, "sigma": sigma, "Kr": Kr, "Ka": Ka, "Tr": Tr, "Ta": Ta, "T": T, "Dtotal": Dtot, "Dupp": Dupp,
            "Q": Q, "Qtr": Qtr, "Fs": Fs, "Ft": Ft,
            "pressao": _razao(m["Rs"], Fs, FS_tela), "junta": _razao(m["Rt"], Ft, FS_tela)}
     out["ok"] = out["pressao"]["ok"] and out["junta"]["ok"]
@@ -347,7 +350,7 @@ def calcular(c, solo_degraus=False):
         fj, ej, sj = _secao(c, g, k, solo_degraus)
         inf = g[k - 1]
         v = tomb_desl(sj, inf["mat"]["phi"], inf["mat"]["c"], c)
-        i = interna(sj, inf, c["inclinacao"], c["gamma_f"], c["FS"]["tela"])
+        i = interna(sj, inf, c["inclinacao"], c["gamma_f"], c["FS"]["tela"], c["blocos"][k]["a"])
         juntas.append({"junta": k, "forcas": fj, "empuxo": ej, "esforcos": sj, **v, "interna": i,
                        "ok": v["tombamento"]["ok"] and v["deslizamento"]["ok"] and i["ok"]})
     ok = ext["ok"] and fund["ok_e"] and (not c["R"] or fund["ok"]) and all(j["ok"] for j in juntas)

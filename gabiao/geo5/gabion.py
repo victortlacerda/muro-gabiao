@@ -30,16 +30,20 @@ class Tela:
     # ---------------------------------------------------------- quadros e controles
     def quadro(self, nome):
         menu, k = ("%i", INPUT[nome]) if nome in INPUT else ("%a", ANALYSIS[nome])
-        if not self.g._menu([menu], self.g._popup_aberto):
-            raise G.ErroGeo5(f"O menu do quadro {nome} não abriu")
-        self.g.main.type_keys("{DOWN}" * k + "{ENTER}", set_foreground=True)
-        time.sleep(1.2)
-        self.erro()
-        subs = [c for c in self.g.main.descendants() if c.class_name().lower().startswith("tsubform") and c.is_visible()]
-        self.nome_sub = [c.window_text() for c in subs]
-        self.sub = next((c for c in subs if c.window_text().strip().lower().startswith(nome.lower()[:7])), None)
-        if self.sub is None:
-            raise G.ErroGeo5(f"O quadro {nome} do Gabion não abriu (aberto: {self.nome_sub})")
+        for _ in range(3):                         # a tecla se perde se o GEO5 ainda estiver fechando outra janela
+            if not self.g._menu([menu], self.g._popup_aberto):
+                raise G.ErroGeo5(f"O menu do quadro {nome} não abriu")
+            self.g.main.type_keys("{DOWN}" * k + "{ENTER}", set_foreground=True)
+            t0 = time.time()
+            while time.time() - t0 < 5:
+                time.sleep(0.4)
+                self.erro()
+                subs = [c for c in self.g.main.descendants() if c.class_name().lower().startswith("tsubform") and c.is_visible()]
+                self.sub = next((c for c in subs if c.window_text().strip().lower().startswith(nome.lower()[:7])), None)
+                if self.sub is not None:
+                    time.sleep(0.5)
+                    return
+        raise G.ErroGeo5(f"O quadro {nome} do Gabion não abriu (aberto: {[c.window_text() for c in subs]})")
 
     def ctrl(self, classe, em=None):
         cs = [c for c in (em or self.sub).descendants() if c.class_name() == classe and c.is_visible()]
@@ -121,8 +125,9 @@ class Tela:
         self.quadro("Geometry")
         grid = self.ctrl("TEnvSelectionGrid")[0]
         for _ in range(3):                         # o projeto novo já traz 3 blocos; cada DELETE apaga um
-            grid.set_focus()
-            grid.send_keystrokes("{DELETE}")
+            grid.click_input(coords=(20, 49))      # primeira linha da tabela
+            time.sleep(0.3)
+            grid.type_keys("{DELETE}", set_foreground=True)
             time.sleep(0.6)
             q = self.g._visivel("TMsgBox")
             if q is not None and not self.g._responder(q, ("Yes",)):
@@ -165,8 +170,23 @@ class Tela:
             next(c for c in self.ctrl("TEnvRadioButton") if c.window_text() == "Do not calculate").click()
             time.sleep(0.8)
         else:
-            self.lista(0, 0)                       # Stress in the footing bottom: rectangle
-            self.digitar(self.campos()[0], R)
+            self.digitar(self.campos()[0], R)      # Stress in the footing bottom já vem "rectangle"
+
+    def juntas(self, n):
+        """Uma análise de Dimensioning por junta, para as n juntas saírem no relatório."""
+        import win32api
+        import win32con
+        import win32gui
+        self.quadro("Dimensioning")
+        for k in range(2, n + 1):
+            r = self.ctrl("TGeoCalculationList")[0].rectangle()
+            pt = (r.left - 44, r.top + 13)         # botão "+" da barra, desenhado à esquerda da lista de análises
+            h = win32gui.WindowFromPoint(pt)
+            p = win32api.MAKELONG(*win32gui.ScreenToClient(h, pt))
+            win32gui.PostMessage(h, win32con.WM_LBUTTONDOWN, 1, p)
+            win32gui.PostMessage(h, win32con.WM_LBUTTONUP, 0, p)
+            time.sleep(1)
+            self.digitar(self.campos()[0], str(k))
 
 
 def rodar(c, destino, pasta_exe=None, log=print):
@@ -259,16 +279,16 @@ def _linhas_tabela(txt, titulo, fim):
     return [[x.strip() for x in ln.split("\t")] for ln in linhas if ln.split("\t")[0].strip().isdigit()]
 
 
-def ler_relatorio(txt):
+def ler_relatorio(txt, so_juntas=False):
     cortes = [(m.start(), m.group(1)) for m in re.finditer(
         r"\n(Verification No\.|Bearing capacity of foundation soil\n|Dimensioning No\.)", txt)]
     partes = {"Ver": [], "Bea": [], "Dim": []}
     for (i, nome), (f, _) in zip(cortes, cortes[1:] + [(len(txt), "")]):
         partes[nome[:3]].append(txt[i:f])
-    if not partes["Ver"] or not partes["Dim"]:
+    if not partes["Dim"] or not (partes["Ver"] or so_juntas):
         raise G.ErroGeo5("O relatório do Gabion veio incompleto (faltam Verification ou Dimensioning)")
-    r = {"externa": _externa(partes["Ver"][0]), "juntas": {}, "fundacao": None}
-    if partes["Bea"]:
+    r = {"externa": _externa((partes["Ver"] or [""])[0]), "juntas": {}, "fundacao": None}
+    if partes["Bea"] and "not calculated" not in partes["Bea"][0]:
         b = partes["Bea"][0]
         r["fundacao"] = {"e_rel": _v(r"Max\. eccentricity of normal force\s+e", b),
                          "sigma": _v(r"Max\. stress at footing bottom\s+σ", b), "FS": _v("Safety factor", b)}

@@ -115,6 +115,20 @@ class Testes(unittest.TestCase):
             d = r.get("externa", r)["deslizamento"]
             self.assertAlmostEqual(d["FS"], q["FS_desl"], delta=.0051)
 
+    def test_relatorio_geo5_juntas(self):
+        """Dez juntas de um relatório real, com e sem recuo do bloco de cima e com excentricidade dos dois sinais."""
+        from gabiao.geo5 import gabion as B
+        g = B.ler_relatorio((RAIZ / "testes/ref/geo5_recuos.txt").read_text(encoding="utf-8-sig"), so_juntas=True)
+        c = C.ler(RAIZ / "exemplos/exemplo_6m.json")
+        c["blocos"] = [{"b": b, "h": h, "a": a, "material": 1} for _, b, h, a, _ in g["blocos"]]
+        r = K.calcular(c)["juntas"]
+        self.assertEqual(sorted(g["juntas"]), [1, 2, 3, 4, 5, 10, 11, 12, 13, 14])
+        for n, q in g["juntas"].items():
+            j = r[n - 1]
+            for a, b in ((j["interna"]["T"], q["T"]), (j["interna"]["Qtr"], q["Qtr"]), (j["interna"]["Fs"], q["Fs"]),
+                         (j["interna"]["Ft"], q["Ft"]), (j["tombamento"]["FS"], q["FS_tomb"])):
+                self.assertAlmostEqual(a, b, delta=.0061 + 1e-4 * b)
+
     def test_camadas_iguais_nao_mudam(self):
         a = K.calcular(caso(q=7, inclinacao=6))
         b = K.calcular(caso(q=7, inclinacao=6, camadas=[dict(SOLO, nome="A", espessura=1.3), dict(SOLO, nome="B")]))

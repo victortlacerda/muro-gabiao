@@ -160,7 +160,8 @@ def gerar(c, r, geo=None):
         d.h2("Juntas entre blocos (Dimensioning)")
         d.p("Em cada junta consideram-se os blocos acima dela e o empuxo do topo do muro até a junta. Com N, H e e na junta, o bloco de baixo "
             "(altura h, malha com divisões a cada v) recebe a pressão lateral T:")
-        d.eq("σ = N/(B − 2|e|) + γ·h·cos α/2;  T = 0,5·σ·K<sub>r</sub> + 0,5·(σ·K<sub>a</sub> − 2c√K<sub>a</sub>)")
+        d.eq("σ = η·N/(B − 2e) + γ·h·cos α/2;  η = 1 − a/(h·tan φ) ≥ 0 (a: recuo do bloco de cima; e só reduz a largura quando a resultante vai para a frente)")
+        d.eq("  T = 0,5·σ·K<sub>r</sub> + 0,5·(σ·K<sub>a</sub> − 2c√K<sub>a</sub>)")
         d.eq("K<sub>r</sub> = 1 − sen φ;  K<sub>a</sub> = tan²(45° − φ/2);  D<sub>total</sub> = h/v + 1;  D<sub>upp</sub> = 1")
         d.eq("F<sub>s</sub> = T·h/D<sub>total</sub>;  F<sub>t</sub> = F<sub>s</sub> + máx(0; Q − Q<sub>tr</sub>)/D<sub>upp</sub>;  Q<sub>tr</sub> = (N·tan φ + c·B)/γ<sub>f</sub>")
         for j in r["juntas"]:
@@ -173,7 +174,7 @@ def gerar(c, r, geo=None):
             if "erro" in i:
                 d.p(f"<b>{esc(i['erro'])}: a junta não atende.</b>")
                 continue
-            d.eq(f"σ = {br(i['sigma'])} kPa; T = {br(i['T'])} kPa; D<sub>total</sub> = {br(i['Dtotal'])}; Q<sub>tr</sub> = {br(i['Qtr'])} kN/m")
+            d.eq(f"η = {br(i['red'], 3)}; σ = {br(i['sigma'])} kPa; T = {br(i['T'])} kPa; D<sub>total</sub> = {br(i['Dtotal'])}; Q<sub>tr</sub> = {br(i['Qtr'])} kN/m")
             d.eq(f"Pressão lateral: R<sub>s</sub>/F<sub>s</sub> = {br(i['pressao']['res'])}/{br(i['Fs'])} = {br(i['pressao']['FS'])} (exigido {br(i['pressao']['req'])}; {ok(i['pressao']['ok'])})")
             d.eq(f"Junta: R<sub>t</sub>/F<sub>t</sub> = {br(i['junta']['res'])}/{br(i['Ft'])} = {br(i['junta']['FS'])} (exigido {br(i['junta']['req'])}; {ok(i['junta']['ok'])})")
     # ---------------------------------------------------------------- GEO5
