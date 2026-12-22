@@ -163,7 +163,7 @@ def gerar(c, r, geo=None):
         d.eq("σ = η·N/(B − 2e) + γ·h·cos α/2;  η = 1 − a/(h·tan φ) ≥ 0 (a: recuo do bloco de cima; e só reduz a largura quando a resultante vai para a frente)")
         d.eq("  T = 0,5·σ·K<sub>r</sub> + 0,5·(σ·K<sub>a</sub> − 2c√K<sub>a</sub>)")
         d.eq("K<sub>r</sub> = 1 − sen φ;  K<sub>a</sub> = tan²(45° − φ/2);  D<sub>total</sub> = h/v + 1;  D<sub>upp</sub> = 1")
-        d.eq("F<sub>s</sub> = T·h/D<sub>total</sub>;  F<sub>t</sub> = F<sub>s</sub> + máx(0; Q − Q<sub>tr</sub>)/D<sub>upp</sub>;  Q<sub>tr</sub> = (N·tan φ + c·B)/γ<sub>f</sub>")
+        d.eq("F<sub>s</sub> = T·h·cos α/D<sub>total</sub>;  F<sub>t</sub> = F<sub>s</sub> + máx(0; Q − Q<sub>tr</sub>)/D<sub>upp</sub>;  Q<sub>tr</sub> = (N·tan φ + c·B)/γ<sub>f</sub>")
         for j in r["juntas"]:
             d(f"<h3>Junta {j['junta']} (entre os blocos {j['junta']} e {j['junta'] + 1})</h3>")
             org = r["blocos"][j["junta"]]["pts"][0]
