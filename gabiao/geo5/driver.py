@@ -24,8 +24,8 @@ MODULOS = {   # nome no app -> executável e extensão nativa do GEO5
     "sheeting_design": ("SheetingDesign_5_EN.exe", ".gp1"),
     "slope_stability": ("SlopeStability_5_EN.exe", ".gst"),
     "nailed_slope": ("NailedSlope_5_EN.exe", ".ghr"),
+    "gravity_wall": ("GravityWall_5_EN.exe", ".gtz"),
     "earth_pressures": ("EarthPressures_5_EN.exe", ".gtl"),
-    "gabion": ("Gabion_5_EN.exe", ".gga"),
 }
 
 
@@ -98,7 +98,10 @@ class Geo5:
                             w.close()
                         except Exception:  # noqa: BLE001
                             pass
-                self.main.close()
+                import win32con
+                import win32gui
+                # PostMessage e não main.close(): o close() do pywinauto desiste quando aparece o "salvar?"
+                win32gui.PostMessage(self.main.handle, win32con.WM_CLOSE, 0, 0)
                 t0 = time.time()
                 while self.proc.poll() is None and time.time() - t0 < timeout:
                     mb = self._visivel("TMsgBox")

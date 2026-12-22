@@ -5,12 +5,15 @@ Eixos: origem no canto inferior da frente do bloco 1; x para dentro do terreno, 
 positivo aponta para baixo.
 
 Empuxo: Coulomb sobre o dorso retilíneo, a reta que liga o canto de trás do topo ao canto de trás da base da seção
-(opção "straight back of the wall" do GEO5). O peso do solo entre os degraus e essa reta é somado só se
+(opção "straight back of the wall" do GEO5). Com terreno horizontal ou inclinado sem fim, valem as fórmulas de Ka e
+Kac; com terreno quebrado, o programa procura a cunha de ruptura mais desfavorável em cada profundidade. O peso do solo entre os degraus e essa reta é somado só se
 `solo_degraus` for verdadeiro.
 """
 from __future__ import annotations
 
 import math
+
+from . import terreno as T
 
 EPS = 1e-9
 
@@ -63,10 +66,94 @@ def camadas_z(c):
     return out
 
 
+def _polar(c, topo, H, alfa):
+    """Função P(z, cm, gama, q): empuxo de Coulomb (cunha plana mais desfavorável, com coesão no plano) no trecho do
+    dorso do topo à profundidade z, com o terreno do caso. Resultado por metro, inclinado δ + α da horizontal."""
+    ta = math.tan(math.radians(alfa))
+    rel = T.relativos(c["terreno"])[0]
+    pts0 = [(0.0, 0.0)] + [p for p in rel if p[0] > 0]
+    ymax = max(y for _, y in pts0)
+
+    def P(z, cm, gama, q):
+        f, da = math.radians(cm["phi"]), math.radians(cm["delta"] + alfa)
+        px, py = z * ta, -z
+        xfim = max(pts0[-1][0], px + (z + ymax) / math.tan(f)) * 1.001 + 1e-6
+        pts = pts0 + [(xfim, pts0[-1][1])]
+        melhor, area = None, 0.0                          # área ×2 do polígono pé, topo, terreno
+
+        def valor(x, a, b, area0):
+            y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
+            t = math.atan2(y - py, x - px)
+            # planos impossíveis: valor muito negativo que cresce na direção dos planos possíveis
+            if t <= f:
+                return -1e9 * (1 + x)
+            if t >= math.pi / 2 + min(math.radians(alfa), f + da) - 1e-6:
+                return -1e9 * (1 + xfim - x)
+            A2 = area0 + (a[0] - px) * (y - py) - (x - px) * (a[1] - py)
+            W = -A2 / 2 * gama + q * x
+            return (W * math.sin(t - f) - cm["c"] * math.hypot(x - px, y - py) * math.cos(f)) / math.cos(t - f - da)
+        for a, b in zip(pts, pts[1:]):
+            n = 24
+            vs = [(valor(a[0] + (b[0] - a[0]) * i / n, a, b, area), i) for i in range(1 if a == pts[0] else 0, n + 1)]
+            if vs:
+                v, i = max(vs)
+                lo, hi = max(i - 1, 0), min(i + 1, n)
+                lo, hi = (a[0] + (b[0] - a[0]) * k / n for k in (lo, hi))
+                for _ in range(40):                       # seção áurea
+                    m1, m2 = hi - 0.6180339887 * (hi - lo), lo + 0.6180339887 * (hi - lo)
+                    v1, v2 = valor(m1, a, b, area), valor(m2, a, b, area)
+                    if v1 > v2:
+                        hi = m2
+                    else:
+                        lo = m1
+                    v = max(v, v1, v2)
+                melhor = v if melhor is None else max(melhor, v)
+            area += (a[0] - px) * (b[1] - py) - (b[0] - px) * (a[1] - py)
+        return melhor if melhor > -1e8 else 0.0
+    return P
+
+
+def _trechos_quebrado(c, topo, H, alfa):
+    """Tensões no dorso com terreno quebrado: derivada do empuxo da cunha crítica, com o solo da profundidade z e o
+    peso acima dela. Passo de no máximo H/60."""
+    P = _polar(c, topo, H, alfa)
+    out, sv = [], 0.0
+    for z0, z1, cm in camadas_z(c):
+        if z0 >= H - EPS:
+            break
+        z1 = min(z1, H)
+        n = max(1, math.ceil((z1 - z0) / (H / 60)))
+        dz = (z1 - z0) / n
+
+        def s(z, q):
+            s_z = sv + cm["gamma"] * (z - z0)
+            g_eq, h = s_z / z, min(dz / 4, z / 4)
+            return (P(z + h, cm, g_eq, q) - P(z - h, cm, g_eq, q)) / (2 * h), s_z
+        vals = []
+        for i in range(n + 1):
+            z = max(z0 + i * dz, H / 1e4)
+            (a, s_z), (b, _) = s(z, 0.0), s(z, c["q"])
+            a, b = max(a, c["k_min"] * s_z, 0), max(b, 0)
+            vals.append((z0 + i * dz, a, max(a, b)))
+        for a, b in zip(vals, vals[1:]):
+            out.append({"z0": a[0], "z1": b[0], "camada": cm["nome"], "delta": cm["delta"], "Ka": None, "Kac": None,
+                        "s0": a[1], "s1": b[1], "t0": a[2], "t1": b[2]})
+        sv += cm["gamma"] * (z1 - z0)
+    return out
+
+
 def empuxo(c, topo, pe):
     """Empuxo ativo do solo e da sobrecarga no dorso de `topo` a `pe`, por trechos lineares exatos."""
     H = topo[1] - pe[1]
     alfa = math.degrees(math.atan2(pe[0] - topo[0], H))
+    if c["beta"] is None:
+        trechos = _trechos_quebrado(c, topo, H, alfa)
+    else:
+        trechos = _trechos_formula(c, H, alfa)
+    return _resultantes(c, topo, pe, H, alfa, trechos)
+
+
+def _trechos_formula(c, H, alfa):
     trechos, sv = [], 0.0
     for z0, z1, cm in camadas_z(c):
         if z0 >= H - EPS:
@@ -80,9 +167,12 @@ def empuxo(c, topo, pe):
 
         def total(s):
             return ka * (s + c["q"]) - 2 * cm["c"] * kac
+
+        def smin(s):                       # pressão mínima k·σz (0 quando desligada)
+            return solo(s) - c["k_min"] * s
         # pontos em que solo ou total deixam de ser tração
         cortes = {z0, z1}
-        for f in (solo, total):
+        for f in (solo, total, smin):
             a, b = f(s0), f(s1)
             if a * b < 0:
                 cortes.add(z0 + (z1 - z0) * a / (a - b))
@@ -90,9 +180,13 @@ def empuxo(c, topo, pe):
         for a, b in zip(zs, zs[1:]):
             sa, sb = s0 + cm["gamma"] * (a - z0), s0 + cm["gamma"] * (b - z0)
             trechos.append({"z0": a, "z1": b, "camada": cm["nome"], "delta": cm["delta"], "Ka": ka, "Kac": kac,
-                            "s0": max(solo(sa), 0), "s1": max(solo(sb), 0),
-                            "t0": max(total(sa), 0), "t1": max(total(sb), 0)})
+                            "s0": max(solo(sa), c["k_min"] * sa, 0), "s1": max(solo(sb), c["k_min"] * sb, 0),
+                            "t0": max(total(sa), c["k_min"] * sa, 0), "t1": max(total(sb), c["k_min"] * sb, 0)})
         sv = s1
+    return trechos
+
+
+def _resultantes(c, topo, pe, H, alfa, trechos):
 
     def forca(nome, p0, p1):
         Fh = Fv = Mh = Mv = 0.0

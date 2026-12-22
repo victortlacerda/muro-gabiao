@@ -5,10 +5,12 @@
      "materiais": [{"nome", "gamma" kN/m³, "phi" °, "c" kPa, "Rt" kN/m, "v" m, "Rs" kN/m}, ...],
      "blocos": [{"b" m, "h" m, "a" m, "material": 1}, ...]      do bloco 1 (o de baixo) para cima,
      "camadas": [{"nome", "espessura" m, "gamma", "gamma_sat", "phi", "c", "delta" °, "E" MPa, "nu"}, ...],
-     "beta": inclinação do terreno atrás do muro (°), "q": sobrecarga (kPa),
+     "terreno": {"terreno_tipo", "omega", ...} (terreno.py), "q": sobrecarga (kPa),
+     "D_frente": altura de terra na frente acima da base (m; só desenho, a resistência na frente é desprezada),
      "contato": {"modo": "solo" | "informado", "psi": °, "a": kPa},
      "R": capacidade de carga do solo de fundação (kPa) ou null,
-     "FS": {"tombamento", "deslizamento", "base", "tela"}, "mu", "gamma_f", "e_adm"}
+     "FS": {"tombamento", "deslizamento", "base", "tela"}, "mu", "gamma_f", "e_adm",
+     "k_min": pressão mínima k (0 desliga), "dorso": "reto" (straight back) | "real" (standard approach)}
 
 As profundidades das camadas contam do topo do muro (canto de trás do bloco mais alto). A última vai até o fundo.
 """
@@ -17,6 +19,8 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+
+from . import terreno as T
 
 
 class ErroCaso(ValueError):
@@ -72,7 +76,19 @@ def normalizar(c):
         out["blocos"].append(d)
     if not c.get("camadas"):
         raise ErroCaso("O caso não tem camadas de solo.")
-    out["beta"] = _num(c, "beta", "terreno", 0)
+    ter = c.get("terreno")
+    if not isinstance(ter, dict) or ter.get("terreno_tipo") not in T.TIPOS:
+        raise ErroCaso("Escolha o tipo de terreno atrás do muro.")
+    out["terreno"] = {"terreno_tipo": ter["terreno_tipo"]}
+    for k in T.TIPOS[ter["terreno_tipo"]][0]:
+        out["terreno"][k] = str(ter.get(k) or "") if k == "terreno_pts" else _num(ter, k, "terreno", 0)
+    falhas = T.erros(out["terreno"])
+    if falhas:
+        raise ErroCaso("; ".join(falhas))
+    if any(v >= 90 for k, v in out["terreno"].items() if k in ("omega", "omega2")):
+        raise ErroCaso("terreno: as inclinações têm de ser menores que 90°")
+    # inclinação β do terreno sem quebras (horizontal ou inclinado sem fim); None nos terrenos com quebras
+    out["beta"] = {T.HORIZONTAL: 0.0, T.INCLINADO: out["terreno"].get("omega")}.get(ter["terreno_tipo"])
     out["camadas"] = []
     for i, m in enumerate(c["camadas"], 1):
         o = f"camada {i}"
@@ -84,7 +100,7 @@ def normalizar(c):
             raise ErroCaso(f"{o}: é preciso φ < 90° e δ ≤ φ")
         if d["nu"] >= 0.5:
             raise ErroCaso(f"{o}: ν tem de ser menor que 0,5")
-        if out["beta"] > d["phi"]:
+        if (out["beta"] or 0) > d["phi"]:
             raise ErroCaso(f"{o}: o terreno (β = {out['beta']:g}°) é mais inclinado que o atrito do solo "
                            f"(φ = {d['phi']:g}°); o empuxo de Coulomb não existe nesse caso")
         d["Eoed"] = d["E"] * 1000 * (1 - d["nu"]) / ((1 + d["nu"]) * (1 - 2 * d["nu"]))
@@ -92,6 +108,7 @@ def normalizar(c):
     if len({m["nome"] for m in out["camadas"]}) < len(out["camadas"]):
         raise ErroCaso("Cada camada precisa de um nome diferente.")
     out["q"] = _num(c, "q", "sobrecarga", 0)
+    out["D_frente"] = _num(c, "D_frente", "terreno da frente", 0)
     ct = c.get("contato") or {}
     modo = ct.get("modo")
     if modo not in ("solo", "informado"):
@@ -105,6 +122,12 @@ def normalizar(c):
     out["mu"] = _num(c, "mu", "configuração", 1)
     out["gamma_f"] = _num(c, "gamma_f", "configuração", 1)
     out["e_adm"] = _num(c, "e_adm", "configuração", 0, True)
+    out["k_min"] = _num(c, "k_min", "configuração", 0)
+    if out["k_min"] >= 1:
+        raise ErroCaso("configuração: o coeficiente da pressão mínima k tem de ser menor que 1")
+    out["dorso"] = c.get("dorso")
+    if out["dorso"] not in ("reto", "real"):
+        raise ErroCaso("configuração: escolha o dorso do muro (reto ou real)")
     return out
 
 

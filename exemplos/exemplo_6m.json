@@ -8,6 +8,6 @@
  "camadas": [
   {"nome": "Reaterro", "espessura": 6, "gamma": 18, "gamma_sat": 20, "phi": 30, "c": 0, "delta": 20, "E": 20, "nu": 0.3},
   {"nome": "Solo residual", "espessura": 10, "gamma": 19, "gamma_sat": 20.5, "phi": 32, "c": 10, "delta": 21, "E": 40, "nu": 0.3}],
- "beta": 0, "q": 10, "contato": {"modo": "solo"}, "R": 300,
- "FS": {"tombamento": 1.5, "deslizamento": 1.5, "base": 1.5, "tela": 1.5}, "mu": 1, "gamma_f": 1, "e_adm": 0.333
+ "terreno": {"terreno_tipo": "horizontal"}, "q": 10, "D_frente": 0.5, "contato": {"modo": "solo"}, "R": 300,
+ "FS": {"tombamento": 1.5, "deslizamento": 1.5, "base": 1.5, "tela": 1.5}, "mu": 1, "gamma_f": 1, "e_adm": 0.333, "k_min": 0.2, "dorso": "reto"
 }

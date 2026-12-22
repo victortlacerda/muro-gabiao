@@ -15,7 +15,7 @@ SOLO = {"nome": "Areia", "espessura": 10, "gamma": 18, "gamma_sat": 20, "phi": 3
 
 def caso(**k):
     c = {"nome": "t", "inclinacao": 0, "materiais": [MAT], "blocos": [{"b": 2, "h": 1, "a": 0, "material": 1}] * 3,
-         "camadas": [SOLO], "beta": 0, "q": 0, "contato": {"modo": "solo"}, "R": None,
+         "camadas": [SOLO], "terreno": {"terreno_tipo": "horizontal"}, "k_min": 0, "dorso": "reto", "q": 0, "D_frente": 0, "contato": {"modo": "solo"}, "R": None,
          "FS": dict.fromkeys(("tombamento", "deslizamento", "base", "tela"), 1.5), "mu": 1, "gamma_f": 1, "e_adm": .333}
     return C.normalizar(copy.deepcopy({**c, **k}))
 
@@ -61,6 +61,40 @@ class Testes(unittest.TestCase):
         tot = sum(f["Fh"] for f in r["forcas"])
         self.assertAlmostEqual(tot, 18 * ka * (3 - z0) ** 2 / 2, 9)
 
+    def test_terreno_quebrado(self):
+        """A cunha numérica repete a fórmula quando o terreno quebrado degenera em horizontal ou em talude longo."""
+        s = dict(SOLO, delta=15, c=4)
+        for tipo, igual in (({"terreno_tipo": "poligonal (pontos)", "terreno_pts": "5 0"}, {"terreno_tipo": "horizontal"}),
+                            ({"terreno_tipo": "inclinado e horizontal", "omega": 12, "h_omega": 50},
+                             {"terreno_tipo": "inclinado sem fim", "omega": 12})):
+            f = [K.empuxo(caso(camadas=[dict(s, c=0)], q=q, terreno=t), (1, 4), (2, 0)) for t in (tipo, igual) for q in (0, 12 if igual["terreno_tipo"] == "horizontal" else 0)]
+            for a, b in ((f[0], f[2]), (f[1], f[3])):
+                self.assertAlmostEqual(sum(x["Fh"] for x in a["forcas"]), sum(x["Fh"] for x in b["forcas"]), delta=.02)
+                self.assertAlmostEqual(a["forcas"][0]["y"], b["forcas"][0]["y"], delta=.002)
+        a, b = (K.empuxo(caso(camadas=[dict(s, delta=0)], terreno=t), (2, 4), (2, 0)) for t in
+                ({"terreno_tipo": "poligonal (pontos)", "terreno_pts": "5 0"}, {"terreno_tipo": "horizontal"}))
+        self.assertAlmostEqual(a["forcas"][0]["Fh"], b["forcas"][0]["Fh"], delta=.05)
+
+    def test_sobrecarga_no_talude(self):
+        """No talude, a cunha dá Kq = Ka·cos α·cos β/cos(α − β); a fórmula (como no GEO5) usa Ka, a favor da segurança."""
+        s = dict(SOLO, delta=15)
+        a, b = (K.empuxo(caso(camadas=[s], q=12, terreno=t), (1, 4), (2, 0))["forcas"][1]["Fh"] for t in
+                ({"terreno_tipo": "inclinado e horizontal", "omega": 12, "h_omega": 50}, {"terreno_tipo": "inclinado sem fim", "omega": 12}))
+        al, be = math.atan(1 / 4), math.radians(12)
+        self.assertAlmostEqual(a / b, math.cos(al) * math.cos(be) / math.cos(al - be), delta=.01)
+
+    def test_terreno_quebrado_entre_limites(self):
+        def P(t):
+            return K.empuxo(caso(terreno=t), (2, 6), (2, 0))["forcas"][0]["Fh"]
+        hor, inc = P({"terreno_tipo": "horizontal"}), P({"terreno_tipo": "inclinado sem fim", "omega": 20})
+        self.assertTrue(hor < P({"terreno_tipo": "inclinado e horizontal", "omega": 20, "h_omega": 1}) < inc)
+        self.assertTrue(P({"terreno_tipo": "descendo e horizontal", "omega": 20, "h_omega": 1}) < hor)
+
+    def test_pressao_minima(self):
+        s = dict(SOLO, c=100)
+        r = K.empuxo(caso(camadas=[s], k_min=.2), (2, 3), (2, 0))
+        self.assertAlmostEqual(r["forcas"][0]["Fh"], .2 * 18 * 9 / 2, 9)
+
     def test_camadas_iguais_nao_mudam(self):
         a = K.calcular(caso(q=7, inclinacao=6))
         b = K.calcular(caso(q=7, inclinacao=6, camadas=[dict(SOLO, nome="A", espessura=1.3), dict(SOLO, nome="B")]))
@@ -103,7 +137,7 @@ class Testes(unittest.TestCase):
         self.assertAlmostEqual(p["y"], 2.43, delta=.005)
 
     def test_entradas_invalidas(self):
-        for k in ({"beta": 31}, {"blocos": []}, {"q": None}, {"R": -1}, {"contato": {}},
+        for k in ({"terreno": {"terreno_tipo": "inclinado sem fim", "omega": 31}}, {"blocos": []}, {"q": None}, {"R": -1}, {"contato": {}},
                   {"blocos": [{"b": 1, "h": 1, "a": 0, "material": 1}, {"b": 2, "h": 1, "a": 0, "material": 1}]}):
             with self.assertRaises(C.ErroCaso, msg=k):
                 caso(**k)
