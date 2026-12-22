@@ -1,0 +1,17 @@
+*{box-sizing:border-box}body{font-family:Segoe UI,Arial,sans-serif;margin:0;color:#1f2937;background:#f3f4f6;font-size:14px}
+header{background:#1f2937;color:#fff;padding:12px 20px}header h1{font-size:19px;margin:0}header p{margin:2px 0 0;font-size:13px;color:#d1d5db}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;padding:14px;max-width:1500px;margin:auto}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}#direita{position:static!important;max-height:none!important}}
+section{background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 8px}h2 small{font-weight:400;color:#6b7280}.dica{color:#6b7280;font-size:12.5px;margin:4px 0}
+#direita{position:sticky;top:10px;align-self:start;max-height:calc(100vh - 20px);overflow:auto}
+label{display:inline-flex;flex-direction:column;font-size:12.5px;margin:3px 12px 5px 0;gap:2px}input,select{font:inherit;padding:3px 6px;border:1px solid #9ca3af;border-radius:4px}
+input.n{width:84px}input.t{width:210px}.rolar{overflow-x:auto}table{border-collapse:collapse;font-size:12.5px;margin:4px 0}td,th{border:1px solid #d1d5db;padding:3px 5px;text-align:right}
+th{background:#f9fafb;font-weight:600}td:first-child,th:first-child{text-align:left}td input.n{width:66px}td input.t{width:130px}
+button{font:inherit;padding:5px 12px;border:1px solid #9ca3af;border-radius:4px;background:#fff;cursor:pointer}button:hover{background:#f3f4f6}
+button.principal{background:#1d4ed8;border-color:#1d4ed8;color:#fff}button:disabled{opacity:.5;cursor:default}
+.terrenos,.muros{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.terreno,.muro{padding:3px}.terreno.ativa,.muro.ativa{border-color:#1d4ed8;outline:2px solid #93c5fd}
+.terreno-nome{font-size:12.5px;font-weight:600;margin:2px 0 6px}.muro span{display:block;font-size:11px;max-width:86px;line-height:1.15}
+.ok{color:#047857;font-weight:600}.nok,.erro{color:#b91c1c;font-weight:600}.aviso{background:#fef3c7;border-left:4px solid #f59e0b;padding:6px 10px;font-size:13px}
+#vista{cursor:grab;touch-action:none;user-select:none}#log{background:#f9fafb;border:1px solid #e5e7eb;padding:8px;font-size:12px;max-height:170px;overflow:auto;white-space:pre-wrap}
+[hidden]{display:none!important}
