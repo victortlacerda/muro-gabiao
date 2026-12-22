@@ -22,10 +22,11 @@ project` (solos, camadas, sobrecarga e a configuração Brasil). O resto é digi
   (medido com φ = 35° e 40°); Fs = T·h·cos α/Dtotal; γf = 1,50 na configuração Brasil.
 - Configuração Brasil: SFo 1,50; SFs 1,30; SFb 1,50; SFn 1,50; e/d 0,333.
 - Terreno com quebras: envoltória das retas de cada trecho.
+- Talude, berma e talude (o terreno já sobe na crista): do início da faixa em que manda a berma até o fim da faixa em que manda
+  o segundo talude, a tensão do solo é uma linha reta e a sobrecarga usa o Ka do segundo talude. Deduzido de 18 seções de três
+  muros; não está na ajuda do GEO5. Em terreno que começa plano, um caso do Gravity Wall segue a envoltória comum.
 
 ## Diferenças que restam
-- Dois taludes com berma: em dois muros medidos, o empuxo do solo ficou cerca de 1,4% e o da sobrecarga 6% abaixo do GEO5,
-  e os fatores até 4% acima. A diferença só aparece nas alturas em que manda o segundo talude; nas juntas de cima os valores
-  são iguais. A cunha de tentativa de Coulomb sobre o terreno real dá empuxo menor que os dois (em 5,18 m de altura: cunha
-  145 kN/m, este programa 151, GEO5 156). A causa no GEO5 não foi achada.
+- Dois taludes com berma: iguais até 1% (muros medidos), menos quando o segundo talude só alcança o pé da seção calculada; aí a
+  sobrecarga ficou até 7% e o empuxo do solo até 2% acima do GEO5, a favor da segurança.
 - Trecho de terreno mais íngreme que φ: no caso medido, o cálculo próprio ficou 8% acima do GEO5, a favor da segurança.

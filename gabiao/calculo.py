@@ -88,7 +88,11 @@ def retas_terreno(c, phi, alfa):
 
 
 def _trechos_quebrado(c, H, alfa):
-    """Tensões no dorso com terreno quebrado: envoltória das tensões de cada reta do terreno, em passos de até H/200."""
+    """Tensões no dorso com terreno quebrado: envoltória das tensões de cada reta do terreno, em passos de até H/200.
+
+    Num terreno que já sobe na crista, depois de um patamar (reta "min") o GEO5 não segue a envoltória até a reta seguinte
+    ("max"): liga por uma linha reta a tensão do início do patamar à do fim do trecho da reta seguinte, e a sobrecarga fica
+    com o Ka desta. Medido em 18 seções de três muros com berma (GEO5.md); dá mais empuxo que a envoltória."""
     out = []
     cams = camadas_z(c)
 
@@ -104,21 +108,60 @@ def _trechos_quebrado(c, H, alfa):
         ang = cm["delta"] + alfa
         retas = [(z0, f, *coef_ativo(cm["phi"], cm["delta"], be, alfa), modo) for z0, be, f, modo in retas_terreno(c, cm["phi"], alfa)]
 
-        def em(z):
-            m = None
-            for z0, f, ka, kac, modo in retas:
-                s_z = sz(z, z0) if z > z0 else 0.0
-                r = (max(f * ka * s_z - 2 * cm["c"] * kac, 0.0) if z > z0 else 0.0, f * ka * c["q"] if z > z0 else 0.0, s_z)
-                if m is None or (r[0] > m[0] if modo == "max" else r[0] < m[0]):
-                    m = r
-            return _componentes(*m, ang, c["k_min"])
+        def reta(i, z):
+            z0, f, ka, kac, _ = retas[i]
+            if z <= z0:
+                return 0.0, 0.0, 0.0
+            s_z = sz(z, z0)
+            return max(f * ka * s_z - 2 * cm["c"] * kac, 0.0), f * ka * c["q"], s_z
+
+        def manda(z):
+            m = 0
+            for i in range(1, len(retas)):
+                p, pm = reta(i, z)[0], reta(m, z)[0]
+                if p > pm if retas[i][4] == "max" else p < pm:
+                    m = i
+            return m
         n = max(1, math.ceil((c1 - c0) / (H / 200)))
         zs = sorted({c0 + (c1 - c0) * i / n for i in range(n + 1)} | {z0 for z0, *_ in retas if c0 < z0 < c1})
+        passos = []                                # (z de cima, z de baixo, reta que manda), com as trocas de reta exatas
         for a, b in zip(zs, zs[1:]):
-            if b - a > 1e-9:
-                e = min(1e-7, (b - a) / 10)
-                out.append({"z0": a, "z1": b, "camada": cm["nome"], "delta": cm["delta"], "Ka": None, "Kac": None,
-                            **_lados(em(a + e), em(b - e))})
+            if b - a <= 1e-9:
+                continue
+            e = min(1e-7, (b - a) / 10)
+            ia, ib = manda(a + e), manda(b - e)
+            if ia != ib:
+                u, v = a + e, b - e
+                for _ in range(40):
+                    w = (u + v) / 2
+                    u, v = (w, v) if manda(w) == ia else (u, w)
+                passos += [(a, u, ia), (u, b, ib)]
+            else:
+                passos.append((a, b, ia))
+        grupos = []                                # trechos seguidos da mesma reta: [z de cima, z de baixo, reta]
+        for a, b, i in passos:
+            if grupos and grupos[-1][2] == i:
+                grupos[-1][1] = b
+            else:
+                grupos.append([a, b, i])
+        cordas = []
+        if retas[0][1] > 0 and T.inclinacao_inicial(c["terreno"]) > 0:
+            cordas = [(g[0], h[1], g[2], h[2]) for g, h in zip(grupos, grupos[1:])
+                      if g[2] > 0 and retas[g[2]][4] == "min" and h[2] > g[2] and retas[h[2]][4] == "max"]
+        for a, b, i in passos:
+            if b - a <= 1e-9:
+                continue
+            e = min(1e-7, (b - a) / 10)
+            corda = next((k for k in cordas if k[0] - 1e-9 <= a and b <= k[1] + 1e-9), None)
+
+            def em(z):
+                if corda is None:
+                    return _componentes(*reta(i, z), ang, c["k_min"])
+                za, zb, i0, i1 = corda
+                p0, p1, t = reta(i0, za + 1e-7), reta(i1, zb - 1e-7), (z - za) / (zb - za)
+                return _componentes(p0[0] + t * (p1[0] - p0[0]), p1[1], p0[2] + t * (p1[2] - p0[2]), ang, c["k_min"])
+            out.append({"z0": a, "z1": b, "camada": cm["nome"], "delta": cm["delta"], "Ka": None, "Kac": None,
+                        "corda": corda is not None, **_lados(em(a + e), em(b - e))})
     return out
 
 

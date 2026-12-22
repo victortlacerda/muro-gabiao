@@ -139,6 +139,10 @@ def gerar(c, r, geo=None):
         d.eq("σ<sub>i</sub>(z) = K<sub>a</sub>(β<sub>i</sub>)·γ·(z − z<sub>i</sub>) − 2·c·K<sub>ac</sub> ≥ 0;  σ<sub>q,i</sub> = K<sub>a</sub>(β<sub>i</sub>)·q")
         d.p("Percorrem-se os trechos da crista para trás: um trecho mais íngreme que o anterior aumenta a tensão (vale a maior) e um menos "
             "íngreme a limita (vale a menor). Trecho com β<sub>i</sub> &gt; φ entra com β = φ e K<sub>a</sub>·tan β<sub>i</sub>/tan φ.")
+        if any(t.get("corda") for t in em["trechos"]):
+            d.p("Neste terreno, o segundo talude vem depois de um patamar. Do início da faixa em que manda o patamar até o fim da faixa em que manda "
+                "o segundo talude, a tensão do solo foi ligada por uma linha reta, e a sobrecarga entrou com o K<sub>a</sub> do segundo talude. "
+                "Essa ligação reproduz os relatórios do GEO5 e dá mais empuxo que a envoltória, a favor da segurança.")
         nomes = {"max": "vale a maior", "min": "vale a menor"}
         d.tab("Retas do terreno na primeira camada", ["Trecho", "β<sub>i</sub> (°)", "z<sub>i</sub> (m)", "K<sub>a</sub>", "Regra"],
               [[i, br(b), br(z), br(f * K.coef_ativo(c["camadas"][0]["phi"], c["camadas"][0]["delta"], b, em["alfa"])[0], 4),

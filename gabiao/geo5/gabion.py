@@ -69,10 +69,15 @@ class Tela:
 
     def digitar(self, campo, v):
         txt = f"{v:.2f}".replace(".", ",") if isinstance(v, (int, float)) else G._escapar(str(v)).replace(" ", "{SPACE}")
-        campo.click()
-        campo.type_keys("^a{BACKSPACE}" + txt + "{TAB}", set_foreground=True, with_spaces=True)
-        time.sleep(0.2)
-        self.erro()
+        for ultima in (False, True):               # uma tecla perdida faz o GEO5 recusar o campo: digita de novo uma vez
+            campo.click()
+            campo.type_keys("^a{BACKSPACE}" + txt + "{TAB}", set_foreground=True, with_spaces=True)
+            time.sleep(0.2)
+            try:
+                return self.erro()
+            except G.ErroGeo5:
+                if ultima:
+                    raise
 
     def dialogo(self, classe, espera=10):
         t0 = time.time()

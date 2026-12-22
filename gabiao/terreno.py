@@ -169,3 +169,10 @@ def erros(p):
         if t == BERMA and ((p.get("omega2") or 0) <= 0 or (p.get("h_omega2") or 0) <= 0):
             out.append("terreno: o segundo talude precisa de ω2 > 0 e h2 > 0")
     return out
+
+
+def inclinacao_inicial(terreno):
+    """Inclinação (tangente) do primeiro trecho do terreno, a partir da crista."""
+    rel, m = relativos(terreno)
+    p = next((p for p in rel if p[0] > 0), None)
+    return p[1] / p[0] if p else m

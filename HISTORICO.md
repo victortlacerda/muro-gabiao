@@ -3,7 +3,7 @@
 ## Pronto
 - `gabiao/caso.py`: leitura e conferência das entradas (campo que falta vira erro).
 - `gabiao/calculo.py`: Coulomb no dorso retilíneo, tombamento, deslizamento, tensão na base, e em cada junta
-  tombamento, deslizamento, pressão lateral e junta entre blocos (telas). `python testes/teste_calculo.py`: 16 testes.
+  tombamento, deslizamento, pressão lateral e junta entre blocos (telas). `python testes/teste_calculo.py`: 17 testes.
   As verificações das juntas reproduzem os percentuais do exemplo publicado na ajuda do GEO5 (Demo01).
 - `gabiao/geo5/modelo.py`: XML do perfil. O Gabion recebeu solos, camadas, sobrecarga e a configuração Brasil por
   Sheeting Check > Copy data > Gabion > Paste data into new project.
@@ -16,8 +16,7 @@ Servidor local (`gabiao/servidor.py`, porta 8793), `interface/`, `gabiao/fluxo.p
 `gabiao/desenho.py` prontos. De ponta a ponta com o GEO5 em 22/12/2026: os três exemplos de `exemplos/`.
 
 ## Falta
-1. Achar por que o GEO5 dá um pouco mais de empuxo nos dois taludes com berma (números em `GEO5.md`).
-2. Comparar o terreno poligonal com ponto alto (sobe e depois desce) com o GEO5.
+1. Comparar o terreno poligonal com ponto alto (sobe e depois desce) com o GEO5.
 
 Fora do escopo por ora: nível d'água atrás do muro, malha estendida (Mesh extension), resistência na frente e
 estabilidade global.

@@ -101,6 +101,18 @@ class Testes(unittest.TestCase):
             self.assertGreater(len(v["linhas"]), 30)
             self.assertEqual(v["avisos"], [])
 
+    def test_berma_geo5(self):
+        """Dois taludes com berma: até 1 % do Gabion, menos na junta 3 (o segundo talude só alcança o pé dela: até 5 % no q)."""
+        from gabiao import conferir as V
+        from gabiao.geo5 import gabion as B
+        g = B.ler_relatorio((RAIZ / "testes/ref/geo5_berma.txt").read_text(encoding="utf-8-sig"))
+        c = C.normalizar(json.loads((RAIZ / "exemplos/exemplo_berma.json").read_text(encoding="utf-8")))
+        for li in V.comparar(c, K.calcular(c), g)["linhas"]:
+            if li["nome"].endswith("e/d"):
+                self.assertAlmostEqual(li["proprio"], li["geo5"], delta=.003)
+            elif li["dif"] is not None:
+                self.assertLess(abs(li["dif"]), .02 if li["nome"].startswith("Junta 3") else .01, li)
+
     def test_terreno_quebrado_entre_limites(self):
         def P(t):
             return K.empuxo(caso(terreno=t), (2, 6), (2, 0))["forcas"][0]["Fh"]
