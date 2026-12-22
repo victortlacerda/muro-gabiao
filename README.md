@@ -1,4 +1,4 @@
-# Muro de gabião · GEO5 2024 Gabion (em desenvolvimento)
+# Muro de gabião · GEO5 2024 Gabion
 
 Dê dois cliques em `PROGRAMA_GEO5.bat`: a interface abre no navegador (http://127.0.0.1:8793).
 
@@ -10,7 +10,8 @@ Pronto:
 * configurações de terreno por figura: horizontal, taludes, berma, descendo e poligonal por pontos;
 * vista 3D que gira com o mouse, seção com as forças, diagrama de tensões e memória de cálculo no formato ABNT.
 
-Em teste: a ida ao GEO5 (`gabiao/geo5/gabion.py`). O botão "Calcular no GEO5" ainda não funciona; "Só a memória" funciona.
+O botão "Calcular no GEO5" monta o muro no Gabion, traz o relatório e as telas e compara com o cálculo próprio na memória. Usa o
+mouse e o teclado: não mexa no computador durante os cerca de 2 minutos da rodada, e deixe a tela desbloqueada. Regras e diferenças em `GEO5.md`.
 
 Não incluído: água atrás do muro, malha estendida (Mesh extension), resistência do solo na frente e estabilidade global.
 

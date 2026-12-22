@@ -7,7 +7,8 @@ project` (solos, camadas, sobrecarga e a configuração Brasil). O resto é digi
 - Menu Input, posição por {DOWN}: Settings 2, Material 3, Geometry 4, Foundation 8, Terrain 9, Stage settings 15.
   Menu Analysis: Verification 1, Bearing cap. 2, Dimensioning 3.
 - Geometry: o projeto novo traz 3 blocos e o GEO5 não deixa menos de 2. O programa apaga o terceiro, edita os dois de
-  baixo ("Edit No. n") e acrescenta os outros. Clicar numa linha já marcada desmarca a linha.
+  baixo ("Edit No. n") e acrescenta os outros. Clicar numa linha já marcada
+  desmarca a linha, e só o clique real do mouse marca (o clique por mensagem não).
 - Bearing cap.: os campos só ficam ativos depois que o quadro Verification foi aberto.
 - Dimensioning: uma análise por junta (botão "+"); sem isso o relatório traz só a junta 1.
 - Terrain: figura 2 (talude sem fim, 1:s) ou figura 11 (pontos; z negativo sobe).

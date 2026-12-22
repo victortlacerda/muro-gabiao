@@ -84,18 +84,21 @@ class Testes(unittest.TestCase):
             c = caso(terreno={"terreno_tipo": "poligonal (pontos)", "terreno_pts": pts})
             self.assertAlmostEqual(K.empuxo(c, (0, 3.5), (0, 0))["forcas"][0]["Fh"], ref, delta=.02)
 
-    def test_talude_sem_fim_geo5(self):
-        """Muro de 6 blocos com talude 1:20: base e cinco juntas iguais às do Gabion."""
+    def test_muro_6m_geo5(self):
+        """Exemplo de 6 blocos com terreno plano e com talude 1:20: base e cinco juntas iguais às do Gabion."""
         from gabiao import conferir as V
         from gabiao.geo5 import gabion as B
-        g = B.ler_relatorio((RAIZ / "testes/ref/geo5_talude.txt").read_text(encoding="utf-8-sig"))
-        b = json.loads((RAIZ / "exemplos/exemplo_6m.json").read_text(encoding="utf-8"))
-        b["terreno"] = {"terreno_tipo": "inclinado sem fim", "omega": math.degrees(math.atan(1 / 20))}
-        c = C.normalizar(b)
-        B.conferir_entrada(c, g)
-        v = V.comparar(c, K.calcular(c), g)
-        self.assertGreater(len(v["linhas"]), 30)
-        self.assertEqual(v["avisos"], [])
+        plano = {"terreno_tipo": "horizontal"}
+        talude = {"terreno_tipo": "inclinado sem fim", "omega": math.degrees(math.atan(1 / 20))}
+        for arq, terreno in (("geo5_6m.txt", plano), ("geo5_talude.txt", talude)):
+            g = B.ler_relatorio((RAIZ / "testes/ref" / arq).read_text(encoding="utf-8-sig"))
+            b = json.loads((RAIZ / "exemplos/exemplo_6m.json").read_text(encoding="utf-8"))
+            b["terreno"] = terreno
+            c = C.normalizar(b)
+            B.conferir_entrada(c, g)
+            v = V.comparar(c, K.calcular(c), g)
+            self.assertGreater(len(v["linhas"]), 30)
+            self.assertEqual(v["avisos"], [])
 
     def test_terreno_quebrado_entre_limites(self):
         def P(t):

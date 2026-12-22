@@ -123,22 +123,28 @@ class Tela:
                 self.digitar(campo, v)
             self.confirmar(d, "TGE_Dlg_1_Material")
 
+    def marcar(self, linha):
+        """Marca a linha da tabela (a primeira é 1) e devolve o botão "Edit No. n". Tem de ser o clique real do mouse: o
+        clique por mensagem não marca nada. O clique alterna a seleção, por isso confere e clica de novo."""
+        for _ in range(4):
+            self.g.main.set_focus()
+            self.ctrl("TEnvSelectionGrid")[0].click_input(coords=(100, 30 + 19 * linha))
+            time.sleep(0.5)
+            bs = [x for x in self.ctrl("TEnvButton") if x.window_text().replace("&", "").startswith("Edit No.")]
+            if bs:
+                return bs[0]
+        raise G.ErroGeo5(f"Não consegui marcar a linha {linha} da tabela do Gabion")
+
     def apagar(self, n, linha=1):
-        """Apaga n linhas da tabela do quadro aberto, clicando sempre na mesma linha. O clique alterna a seleção: se a
-        linha já estava marcada, o DELETE não pergunta nada, e é preciso clicar de novo."""
-        grid = self.ctrl("TEnvSelectionGrid")[0]
-        for _ in range(4 * n):
-            if n == 0:
-                return
-            grid.click(coords=(20, 30 + 19 * linha))
-            time.sleep(0.4)
-            grid.type_keys("{DELETE}", set_foreground=True)
+        """Apaga n linhas da tabela do quadro aberto, sempre na mesma posição."""
+        for _ in range(n):
+            self.marcar(linha)
+            self.ctrl("TEnvSelectionGrid")[0].type_keys("{DELETE}", set_foreground=True)
             time.sleep(0.6)
             q = self.g._visivel("TMsgBox")
-            if q is not None and self.g._responder(q, ("Yes",)):
-                n -= 1
-        if n:
-            raise G.ErroGeo5("O Gabion não apagou as linhas que vêm no projeto novo")
+            if q is None or not self.g._responder(q, ("Yes",)):
+                raise G.ErroGeo5("O Gabion não apagou as linhas que vêm no projeto novo")
+            time.sleep(0.6)
 
     def _bloco(self, d, b):
         self.lista(0, b["material"], d)            # a lista começa com "(not assigned)"
@@ -155,15 +161,10 @@ class Tela:
         self.quadro("Geometry")
         self.apagar(existentes - 2)
         for i, linha in ((1, 2), (2, 1)):          # a tabela mostra o bloco de cima primeiro
-            for _ in range(3):
-                self.ctrl("TEnvSelectionGrid")[0].click(coords=(100, 30 + 19 * linha))
-                time.sleep(0.5)
-                bs = [x for x in self.ctrl("TEnvButton") if x.window_text().replace("&", "") == f"Edit No. {i}"]
-                if bs:
-                    break
-            else:
+            bt = self.marcar(linha)
+            if bt.window_text().replace("&", "") != f"Edit No. {i}":
                 raise G.ErroGeo5(f"Não consegui abrir o bloco {i} do Gabion")
-            bs[0].click()
+            bt.click()
             d = self.dialogo(classe)
             self._bloco(d, c["blocos"][i - 1])
             next(x for x in self.ctrl("TEnvButton", d) if x.window_text().replace("&", "") == "OK").click()
@@ -287,6 +288,8 @@ def rodar(c, destino, pasta_exe=None, log=print):
                                          ("Juntas entre blocos (Dimensioning)", "Dimensioning", "juntas"),
                                          ("Verificação da base (Verification)", "Verification", "verificacao")):
                 t.quadro(quadro)
+                g.main.click_input(coords=(39, 267))   # botão de enquadrar o desenho inteiro
+                time.sleep(0.6)
                 foto(titulo, nome)
             g.salvar_como(destino / "gabion.gga")
             arq = g.exportar_relatorio(destino / "gabion_relatorio.txt")
