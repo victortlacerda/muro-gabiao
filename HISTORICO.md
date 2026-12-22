@@ -3,7 +3,7 @@
 ## Pronto
 - `gabiao/caso.py`: leitura e conferência das entradas (campo que falta vira erro).
 - `gabiao/calculo.py`: Coulomb no dorso retilíneo, tombamento, deslizamento, tensão na base, e em cada junta
-  tombamento, deslizamento, pressão lateral e junta entre blocos (telas). `python testes/teste_calculo.py`: 17 testes.
+  tombamento, deslizamento, pressão lateral e junta entre blocos (telas). `python testes/teste_calculo.py`: 18 testes.
   As verificações das juntas reproduzem os percentuais do exemplo publicado na ajuda do GEO5 (Demo01).
 - `gabiao/geo5/modelo.py`: XML do perfil. O Gabion recebeu solos, camadas, sobrecarga e a configuração Brasil por
   Sheeting Check > Copy data > Gabion > Paste data into new project.

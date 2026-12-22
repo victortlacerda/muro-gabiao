@@ -77,8 +77,10 @@ def retas_terreno(c, phi, alfa):
     ta = math.tan(math.radians(alfa))
     out, ant = [], None
     for (x, y), m in zip(pts, ms):
+        if ant is not None and abs(m - ant) < 1e-3:
+            continue                               # ponto alinhado com o trecho anterior: é a mesma reta
         f, lim = 1.0, math.tan(math.radians(phi - 1e-4))
-        m_ef = m
+        m_ef = max(m, -lim)                        # descida mais íngreme que φ conta como φ (mais empuxo)
         if m > lim:
             f, m_ef = m / lim, lim
         z0 = (m_ef * x - y) / (1 + m_ef * ta)
@@ -92,7 +94,8 @@ def _trechos_quebrado(c, H, alfa):
 
     Num terreno que já sobe na crista, depois de um patamar (reta "min") o GEO5 não segue a envoltória até a reta seguinte
     ("max"): liga por uma linha reta a tensão do início do patamar à do fim do trecho da reta seguinte, e a sobrecarga fica
-    com o Ka desta. Medido em 18 seções de três muros com berma (GEO5.md); dá mais empuxo que a envoltória."""
+    com o Ka desta. Medido em 18 seções de três muros com berma (GEO5.md); dá mais empuxo que a
+    envoltória. Com os dois taludes de mesma inclinação o GEO5 segue a envoltória."""
     out = []
     cams = camadas_z(c)
 
@@ -146,8 +149,10 @@ def _trechos_quebrado(c, H, alfa):
                 grupos.append([a, b, i])
         cordas = []
         if retas[0][1] > 0 and T.inclinacao_inicial(c["terreno"]) > 0:
+            tg = [math.tan(math.radians(be)) for _, be, *_ in retas_terreno(c, cm["phi"], alfa)]
             cordas = [(g[0], h[1], g[2], h[2]) for g, h in zip(grupos, grupos[1:])
-                      if g[2] > 0 and retas[g[2]][4] == "min" and h[2] > g[2] and retas[h[2]][4] == "max"]
+                      if g[2] > 0 and retas[g[2]][4] == "min" and h[2] > g[2] and retas[h[2]][4] == "max"
+                      and abs(tg[h[2]] - tg[g[2] - 1]) > 5e-3]          # taludes de mesma inclinação: só a envoltória
         for a, b, i in passos:
             if b - a <= 1e-9:
                 continue

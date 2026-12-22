@@ -101,6 +101,18 @@ class Testes(unittest.TestCase):
             self.assertGreater(len(v["linhas"]), 30)
             self.assertEqual(v["avisos"], [])
 
+    def test_berma_gravity_wall(self):
+        """Empuxo (H 6 m, δ 0, q 0) nunca abaixo do GEO5 Gravity Wall e no máximo 2,5 % acima; ponto alinhado não muda nada."""
+        def P(pts):
+            c = caso(terreno={"terreno_tipo": "poligonal (pontos)", "terreno_pts": pts})
+            return K.empuxo(c, (0, 6), (0, 0))["forcas"][0]["Fh"]
+        for pts, ref in (("1 0.5; 2 0.5; 4 1.5", 141.47), ("1 0.5; 2 0.5; 4 1.3", 137.80), ("2.14 1; 3.14 1; 5.89 2", 146.47)):
+            self.assertGreater(P(pts), ref)
+            self.assertLess(P(pts), 1.025 * ref)
+        for a, b in (("1 0.5; 2 0.5; 4 1.5", "0.5 0.25; 1 0.5; 1.6 0.5; 2 0.5; 3 1; 4 1.5"),
+                     ("1 0.5; 2 0.5; 4 1.3", "0.5 0.25; 1 0.5; 1.6 0.5; 2 0.5; 3 0.9; 4 1.3")):
+            self.assertAlmostEqual(P(a), P(b), places=6)
+
     def test_berma_geo5(self):
         """Dois taludes com berma: até 1 % do Gabion, menos na junta 3 (o segundo talude só alcança o pé dela: até 5 % no q)."""
         from gabiao import conferir as V
