@@ -85,15 +85,16 @@ class Testes(unittest.TestCase):
             self.assertAlmostEqual(K.empuxo(c, (0, 3.5), (0, 0))["forcas"][0]["Fh"], ref, delta=.02)
 
     def test_muro_6m_geo5(self):
-        """Exemplo de 6 blocos com terreno plano e com talude 1:20: base e cinco juntas iguais às do Gabion."""
+        """Muros de 6 blocos com terreno plano, talude 1:20 e terreno descendo (degraus na frente, φ = 40°): iguais ao Gabion."""
         from gabiao import conferir as V
         from gabiao.geo5 import gabion as B
         plano = {"terreno_tipo": "horizontal"}
         talude = {"terreno_tipo": "inclinado sem fim", "omega": math.degrees(math.atan(1 / 20))}
-        for arq, terreno in (("geo5_6m.txt", plano), ("geo5_talude.txt", talude)):
+        for arq, exemplo, terreno in (("geo5_6m.txt", "6m", plano), ("geo5_talude.txt", "6m", talude),
+                                      ("geo5_degraus.txt", "degraus_frente", None)):
             g = B.ler_relatorio((RAIZ / "testes/ref" / arq).read_text(encoding="utf-8-sig"))
-            b = json.loads((RAIZ / "exemplos/exemplo_6m.json").read_text(encoding="utf-8"))
-            b["terreno"] = terreno
+            b = json.loads((RAIZ / f"exemplos/exemplo_{exemplo}.json").read_text(encoding="utf-8"))
+            b["terreno"] = terreno or b["terreno"]
             c = C.normalizar(b)
             B.conferir_entrada(c, g)
             v = V.comparar(c, K.calcular(c), g)

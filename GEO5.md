@@ -19,10 +19,13 @@ project` (solos, camadas, sobrecarga e a configuração Brasil). O resto é digi
 - Pressão mínima: vale para a componente horizontal do solo, máx(σa·cos(δ + α); k·σz); a vertical fica a de Coulomb.
 - Sobrecarga: Ka·q inteiro, mesmo onde manda a pressão mínima.
 - Juntas: σ = η·N/(B − 2e) + γ·h·cos α/2, com e só para a frente; η = 1 − a/(h·tan φ) para o recuo a do bloco de cima
-  (medido só com φ = 35°); Fs = T·h·cos α/Dtotal; γf = 1,50 na configuração Brasil.
+  (medido com φ = 35° e 40°); Fs = T·h·cos α/Dtotal; γf = 1,50 na configuração Brasil.
 - Configuração Brasil: SFo 1,50; SFs 1,30; SFb 1,50; SFn 1,50; e/d 0,333.
 - Terreno com quebras: envoltória das retas de cada trecho.
 
 ## Diferenças que restam
-- Dois taludes com berma: no caso medido, o empuxo do solo ficou 1,3% e o da sobrecarga 6% abaixo do GEO5.
+- Dois taludes com berma: em dois muros medidos, o empuxo do solo ficou cerca de 1,4% e o da sobrecarga 6% abaixo do GEO5,
+  e os fatores até 4% acima. A diferença só aparece nas alturas em que manda o segundo talude; nas juntas de cima os valores
+  são iguais. A cunha de tentativa de Coulomb sobre o terreno real dá empuxo menor que os dois (em 5,18 m de altura: cunha
+  145 kN/m, este programa 151, GEO5 156). A causa no GEO5 não foi achada.
 - Trecho de terreno mais íngreme que φ: no caso medido, o cálculo próprio ficou 8% acima do GEO5, a favor da segurança.

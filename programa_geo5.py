@@ -27,7 +27,7 @@ def main():
         for nome, calc, exig, ok in quadro(r["resultado"]):
             print(f"{nome}: {calc} {exig} {'-' if ok is None else 'atende' if ok else 'NÃO ATENDE'}")
         for li in (r["geo"] or {"linhas": []})["linhas"]:
-            print(f"  {li['nome']}: próprio {li['proprio']} | GEO5 {li['geo5']}")
+            print(f"  {li['nome']}: próprio {li['proprio']:.3f} | GEO5 {li['geo5'] if li['geo5'] is None else round(li['geo5'], 3)}")
         return 0
     from gabiao.servidor import servir
     servir(a.porta, not a.sem_navegador, a.geo5)

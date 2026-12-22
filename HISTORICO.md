@@ -13,12 +13,11 @@ Mapa da tela, regras medidas e diferenças que restam: `GEO5.md`.
 
 ## Interface e memória
 Servidor local (`gabiao/servidor.py`, porta 8793), `interface/`, `gabiao/fluxo.py`, `gabiao/memoria.py` e
-`gabiao/desenho.py` prontos e testados sem o GEO5, com todos os terrenos e formas de muro.
+`gabiao/desenho.py` prontos. De ponta a ponta com o GEO5 em 22/12/2026: os três exemplos de `exemplos/`.
 
 ## Falta
-1. Medir a redução pelo recuo do bloco com outro φ.
-2. Achar por que o GEO5 dá um pouco mais de empuxo que a envoltória nos dois taludes com berma.
-3. Comparar o terreno descendo e o poligonal com o GEO5.
+1. Achar por que o GEO5 dá um pouco mais de empuxo nos dois taludes com berma (números em `GEO5.md`).
+2. Comparar o terreno poligonal com ponto alto (sobe e depois desce) com o GEO5.
 
 Fora do escopo por ora: nível d'água atrás do muro, malha estendida (Mesh extension), resistência na frente e
 estabilidade global.

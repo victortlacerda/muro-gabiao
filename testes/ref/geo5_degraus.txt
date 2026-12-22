@@ -1,0 +1,360 @@
+﻿	
+	
+	
+	
+	
+	
+	
+	
+	
+Gabion analysis
+Input data
+Data :	21/12/2026
+Settings
+Brasil
+Wall analysis
+Verification methodology :	Safety factors (ASD)
+Active earth pressure calculation :	Coulomb 
+Passive earth pressure calculation :	Mazindrani (Rankine)
+Earthquake analysis :	Mononobe-Okabe
+Shape of earth wedge :	Calculate as skew
+Allowable eccentricity :	0,333
+Safety factors			
+Permanent design situation			
+Safety factor for overturning :	SFo =	1,50	[–]
+Safety factor for sliding resistance :	SFs =	1,30	[–]
+Safety factor for bearing capacity :	SFb =	1,50	[–]
+Safety factor for mesh strength :	SFn =	1,50	[–]
+Reduction coefficients			
+Permanent design situation			
+Reduction coeff. of friction between blocks :	γf =	1,50	[–]
+Material of blocks - filling
+No.	Name	γ	φ	c
+		[kN/m3]	[°]	[kPa]
+1	Gabiao 1	17,00	40,00	0,00
+Material of blocks - mesh
+No.	Name	Strength	Spacing of	Bear.cap.
+		overh.	vert. meshes	of front joint
+		Rt [kN/m]	v [m]	Rs [kN/m]
+1	Gabiao 1	40,00	1,00	40,00
+Geometry of structure
+No.	Width	Height	Offset	Material
+	b [m]	h [m]	a [m]	
+6	1,00	1,00	0,50	Gabiao 1
+5	1,50	1,00	0,50	Gabiao 1
+4	2,00	1,00	0,50	Gabiao 1
+3	2,50	1,00	0,50	Gabiao 1
+2	3,00	1,00	0,50	Gabiao 1
+1	3,50	1,00	-	Gabiao 1
+Gabion slope	=	0,00	°				
+Overall height	=	6,00	m				
+Overall wall volume	=	13,50	m3/m				
+Basic soil parameters 
+No.	Name	Pattern	φef	cef	γ	γsu	δ
+			[°]	[kPa]	[kN/m3]	[kN/m3]	[°]
+1	Reaterro		30,00	0,00	18,00	10,00	20,00
+2	Solo residual		32,00	10,00	19,00	10,50	21,00
+All soils are considered as cohesionless for at rest pressure analysis.
+Soil parameters
+Reaterro					
+Unit weight :	γ	=	18,00	kN/m3	
+Stress-state :	effective				
+Angle of internal friction :	φef	=	30,00	°	
+Cohesion of soil :	cef	=	0,00	kPa	
+Angle of friction struc.-soil :	δ	=	20,00	°	
+Soil :	cohesionless				
+Saturated unit weight :	γsat	=	20,00	kN/m3	
+ 
+Solo residual					
+Unit weight :	γ	=	19,00	kN/m3	
+Stress-state :	effective				
+Angle of internal friction :	φef	=	32,00	°	
+Cohesion of soil :	cef	=	10,00	kPa	
+Angle of friction struc.-soil :	δ	=	21,00	°	
+Soil :	cohesionless				
+Saturated unit weight :	γsat	=	20,50	kN/m3	
+
+ 
+Geological profile and assigned soils
+No.	Thickness of layer	Depth	Assigned soil	Pattern
+	t [m]	z [m]		
+1	6,00	0,00 .. 6,00	Reaterro	
+2	-	6,00 .. ∞	Solo residual	
+Foundation
+Type of foundation : soil from geological profile
+Terrain profile
+No.	Coordinates	Depth
+	x [m]	z [m]
+1	0,00	0,00
+2	2,75	1,00
+3	3,75	1,00
+Origin [0,0] is located in upper right edge of construction.
+Positive coordinate +z has downward direction.
+Water influence
+Ground water table is located below the structure.
+Input surface surcharges
+No.	Surcharge		Action	Mag.1	Mag.2	Ord.x	Length	Depth
+	new	change		[kN/m2]	[kN/m2]	x [m]	l [m]	z [m]
+1	Yes		permanent	10,00				on terrain
+No.	Name
+1	q
+Resistance on front face of the structure
+Resistance on front face of the structure is not considered.
+Global settings
+Minimum pressure is considered as σa,min = 0,20σz
+Settings of the stage of construction
+Design situation : permanent
+Reduction of soil/soil friction angle : do not reduce
+Verification No. 1 
+Forces acting on construction
+Name	Fhor	App.Pt.	Fvert	App.Pt.	Design
+	[kN/m]	z [m]	[kN/m]	x [m]	coefficient
+Weight - wall	0,00	-2,35	229,50	2,21	1,000
+Active pressure	73,93	-2,00	26,91	3,50	1,000
+q	13,97	-2,94	5,08	3,50	1,000
+Verification of complete wall
+Check for overturning stability
+Resisting moment	Mres	=	619,84	kNm/m
+Overturning moment	Movr	=	188,61	kNm/m
+
+Safety factor = 3,29 > 1,50 
+Wall for overturning is SATISFACTORY
+
+Check for slip
+Resisting horizontal force	Hres	=	196,38	kN/m
+Active horizontal force	Hact	=	87,89	kN/m
+
+Safety factor = 2,23 > 1,30
+Wall for slip is SATISFACTORY
+
+Overall check - WALL is SATISFACTORY
+Bearing capacity of foundation soil
+Design load acting at the center of footing bottom
+No.	Moment	Norm. force	Shear Force	Eccentricity	Stress
+	[kNm/m]	[kN/m]	[kN/m]	[–]	[kPa]
+1	26,38	261,49	87,89	0,029	79,28
+Service load acting at the center of footing bottom 
+No.	Moment	Norm. force	Shear Force
+	[kNm/m]	[kN/m]	[kN/m]
+1	26,38	261,49	87,89
+Verification of foundation soil
+Stress in the footing bottom : rectangle
+
+Eccentricity verification
+Max. eccentricity of normal force	e	=	0,029	
+Maximum allowable eccentricity	ealw	=	0,333	
+Eccentricity of the normal force is SATISFACTORY
+
+Verification of bearing capacity
+Max. stress at footing bottom	σ	=	79,28	kPa
+Allowable bearing capacity of foundation soil	Rd	=	300,00	kPa
+Safety factor = 3,78 > 1,50 
+Bearing capacity of foundation soil is SATISFACTORY
+
+Overall verification - bearing capacity of found. soil is SATISFACTORY
+Dimensioning No. 1 
+Forces acting on construction
+Name	Fhor	App.Pt.	Fvert	App.Pt.	Design
+	[kN/m]	z [m]	[kN/m]	x [m]	coefficient
+Weight - wall	0,00	-2,00	170,00	1,88	1,000
+Active pressure	51,22	-1,67	18,64	3,00	1,000
+q	11,38	-2,50	4,14	3,00	1,000
+Verification of construction joint above the block No.: 1
+Check for overturning stability
+Resisting moment	Mres	=	387,11	kNm/m
+Overturning moment	Movr	=	113,82	kNm/m
+
+Safety factor = 3,40 > 1,50 
+Joint for overturning stability is SATISFACTORY
+
+Check for slip
+Resisting horizontal force	Hres	=	161,77	kN/m
+Active horizontal force	Hact	=	62,60	kN/m
+
+Safety factor = 2,58 > 1,30
+Joint for slip is SATISFACTORY
+
+Maximum pressure on the bottom block	=	68,00	kPa
+Red.Coeff. by offset of top block	=	0,40	
+Average value of pressure on face	=	10,34	kPa
+Shear force transferred by friction	=	107,84	kN/m
+
+Bearing capacity against transverse pressure:
+Joint bear.capacity	=	40,00	kN/m
+Computed stress-state	=	5,17	kN/m
+
+Safety factor = 7,74 > 1,50
+Transverse pressure check is SATISFACTORY
+
+Joint btw. blocks check:
+Mesh material bear.capacity	=	40,00	kN/m
+Computed stress-state	=	5,17	kN/m
+
+Safety factor = 7,74 > 1,50
+Joint between blocks is SATISFACTORY
+Dimensioning No. 2 
+Forces acting on construction
+Name	Fhor	App.Pt.	Fvert	App.Pt.	Design
+	[kN/m]	z [m]	[kN/m]	x [m]	coefficient
+Weight - wall	0,00	-1,64	119,00	1,54	1,000
+Active pressure	32,78	-1,33	11,93	2,50	1,000
+q	9,10	-2,00	3,31	2,50	1,000
+Verification of construction joint above the block No.: 2
+Check for overturning stability
+Resisting moment	Mres	=	220,86	kNm/m
+Overturning moment	Movr	=	61,92	kNm/m
+
+Safety factor = 3,57 > 1,50 
+Joint for overturning stability is SATISFACTORY
+
+Check for slip
+Resisting horizontal force	Hres	=	112,65	kN/m
+Active horizontal force	Hact	=	41,89	kN/m
+
+Safety factor = 2,69 > 1,30
+Joint for slip is SATISFACTORY
+
+Maximum pressure on the bottom block	=	56,69	kPa
+Red.Coeff. by offset of top block	=	0,40	
+Average value of pressure on face	=	9,02	kPa
+Shear force transferred by friction	=	75,10	kN/m
+
+Bearing capacity against transverse pressure:
+Joint bear.capacity	=	40,00	kN/m
+Computed stress-state	=	4,51	kN/m
+
+Safety factor = 8,86 > 1,50
+Transverse pressure check is SATISFACTORY
+
+Joint btw. blocks check:
+Mesh material bear.capacity	=	40,00	kN/m
+Computed stress-state	=	4,51	kN/m
+
+Safety factor = 8,86 > 1,50
+Joint between blocks is SATISFACTORY
+Dimensioning No. 3 
+Forces acting on construction
+Name	Fhor	App.Pt.	Fvert	App.Pt.	Design
+	[kN/m]	z [m]	[kN/m]	x [m]	coefficient
+Weight - wall	0,00	-1,28	76,50	1,19	1,000
+Active pressure	18,44	-1,00	6,71	2,00	1,000
+q	6,83	-1,50	2,48	2,00	1,000
+Verification of construction joint above the block No.: 3
+Check for overturning stability
+Resisting moment	Mres	=	109,77	kNm/m
+Overturning moment	Movr	=	28,68	kNm/m
+
+Safety factor = 3,83 > 1,50 
+Joint for overturning stability is SATISFACTORY
+
+Check for slip
+Resisting horizontal force	Hres	=	71,91	kN/m
+Active horizontal force	Hact	=	25,27	kN/m
+
+Safety factor = 2,85 > 1,30
+Joint for slip is SATISFACTORY
+
+Maximum pressure on the bottom block	=	45,28	kPa
+Red.Coeff. by offset of top block	=	0,40	
+Average value of pressure on face	=	7,70	kPa
+Shear force transferred by friction	=	47,94	kN/m
+
+Bearing capacity against transverse pressure:
+Joint bear.capacity	=	40,00	kN/m
+Computed stress-state	=	3,85	kN/m
+
+Safety factor = 10,39 > 1,50
+Transverse pressure check is SATISFACTORY
+
+Joint btw. blocks check:
+Mesh material bear.capacity	=	40,00	kN/m
+Computed stress-state	=	3,85	kN/m
+
+Safety factor = 10,39 > 1,50
+Joint between blocks is SATISFACTORY
+Dimensioning No. 4 
+Forces acting on construction
+Name	Fhor	App.Pt.	Fvert	App.Pt.	Design
+	[kN/m]	z [m]	[kN/m]	x [m]	coefficient
+Weight - wall	0,00	-0,90	42,50	0,85	1,000
+Active pressure	8,20	-0,67	2,98	1,50	1,000
+q	4,55	-1,00	1,66	1,50	1,000
+Verification of construction joint above the block No.: 4
+Check for overturning stability
+Resisting moment	Mres	=	43,08	kNm/m
+Overturning moment	Movr	=	10,01	kNm/m
+
+Safety factor = 4,30 > 1,50 
+Joint for overturning stability is SATISFACTORY
+
+Check for slip
+Resisting horizontal force	Hres	=	39,55	kN/m
+Active horizontal force	Hact	=	12,75	kN/m
+
+Safety factor = 3,10 > 1,30
+Joint for slip is SATISFACTORY
+
+Maximum pressure on the bottom block	=	33,60	kPa
+Red.Coeff. by offset of top block	=	0,40	
+Average value of pressure on face	=	6,34	kPa
+Shear force transferred by friction	=	26,37	kN/m
+
+Bearing capacity against transverse pressure:
+Joint bear.capacity	=	40,00	kN/m
+Computed stress-state	=	3,17	kN/m
+
+Safety factor = 12,61 > 1,50
+Transverse pressure check is SATISFACTORY
+
+Joint btw. blocks check:
+Mesh material bear.capacity	=	40,00	kN/m
+Computed stress-state	=	3,17	kN/m
+
+Safety factor = 12,61 > 1,50
+Joint between blocks is SATISFACTORY
+Dimensioning No. 5 
+Forces acting on construction
+Name	Fhor	App.Pt.	Fvert	App.Pt.	Design
+	[kN/m]	z [m]	[kN/m]	x [m]	coefficient
+Weight - wall	0,00	-0,50	17,00	0,50	1,000
+Active pressure	2,05	-0,33	0,75	1,00	1,000
+q	2,28	-0,50	0,83	1,00	1,000
+Verification of construction joint above the block No.: 5
+Check for overturning stability
+Resisting moment	Mres	=	10,07	kNm/m
+Overturning moment	Movr	=	1,82	kNm/m
+
+Safety factor = 5,53 > 1,50 
+Joint for overturning stability is SATISFACTORY
+
+Check for slip
+Resisting horizontal force	Hres	=	15,59	kN/m
+Active horizontal force	Hact	=	4,33	kN/m
+
+Safety factor = 3,60 > 1,30
+Joint for slip is SATISFACTORY
+
+Maximum pressure on the bottom block	=	20,90	kPa
+Red.Coeff. by offset of top block	=	0,40	
+Average value of pressure on face	=	4,87	kPa
+Shear force transferred by friction	=	10,39	kN/m
+
+Bearing capacity against transverse pressure:
+Joint bear.capacity	=	40,00	kN/m
+Computed stress-state	=	2,43	kN/m
+
+Safety factor = 16,43 > 1,50
+Transverse pressure check is SATISFACTORY
+
+Joint btw. blocks check:
+Mesh material bear.capacity	=	40,00	kN/m
+Computed stress-state	=	2,43	kN/m
+
+Safety factor = 16,43 > 1,50
+Joint between blocks is SATISFACTORY
+	1
+[GEO5 - Gabion Wall (32 bit) | version 5.2024.120.0 | Copyright © 2024 Fine spol. s r.o. All Rights Reserved | www.finesoftware.eu]
+	1
+[GEO5 - Gabion Wall (32 bit) | version 5.2024.120.0 | Copyright © 2024 Fine spol. s r.o. All Rights Reserved | www.finesoftware.eu]
+	1
+[GEO5 - Gabion Wall (32 bit) | version 5.2024.120.0 | Copyright © 2024 Fine spol. s r.o. All Rights Reserved | www.finesoftware.eu]
