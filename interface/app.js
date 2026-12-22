@@ -1,7 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const num = (v) => (v === "" || v == null ? null : Number(v));
+const num = (v) => { const t = String(v ?? "").trim().replace(",", "."); return t === "" ? null : Number(t); };
+const txt = (v) => (typeof v === "number" ? String(v).replace(".", ",") : v ?? "");
 let caso = null, vista = { yaw: -38, pitch: 24 }, forma = null;
 
 const COL = {
@@ -47,7 +48,7 @@ function desenharFormas() {
 }
 function adivinharForma() {
   const b = caso.blocos, H = b.reduce((s, x) => s + x.h, 0);
-  $("gH").value = Math.round(H * 100) / 100; $("gh").value = b[0].h; $("gB").value = b[0].b; $("gT").value = b[b.length - 1].b;
+  $("gH").value = txt(Math.round(H * 100) / 100); $("gh").value = txt(b[0].h); $("gB").value = txt(b[0].b); $("gT").value = txt(b[b.length - 1].b);
   const d = b.slice(1).map((x, i) => [b[i].b - x.b, x.a]), t = (f) => d.every(f);
   forma = t(([w, a]) => !w && !a) ? "reto" : t(([, a]) => !a) ? "tras" : t(([w, a]) => Math.abs(w - a) < 0.011) ? "frente" : t(([w, a]) => Math.abs(w / 2 - a) < 0.011) ? "dois" : "livre";
 }
@@ -58,22 +59,24 @@ function tabela(id) {
   if (id === "blocos") linhas.reverse();
   $(id).innerHTML = "<tr>" + (id === "camadas" ? "" : "<th>Nº</th>") + COL[id].map((c) => `<th>${c[1]}</th>`).join("") + "<th></th></tr>" + linhas.map(([l, i]) =>
     "<tr>" + (id === "camadas" ? "" : `<td>${i + 1}</td>`) + COL[id].map(([k, n]) => `<td>${id === "blocos" && k === "a" && i === 0 ? "" :
-      `<input class="${k === "nome" ? "t" : "n"}" ${k === "nome" ? "" : 'type="number" step="any"'} aria-label="${esc(n)} ${i + 1}" data-tab="${id}" data-i="${i}" data-k="${k}" value="${esc(l[k])}">`}</td>`).join("")
+      `<input class="${k === "nome" ? "t" : "n"}" ${k === "nome" ? "" : 'inputmode="decimal"'} id="f_${id}_${i}_${k}" aria-label="${esc(n)} ${i + 1}" data-tab="${id}" data-i="${i}" data-k="${k}" value="${esc(txt(l[k]))}">`}</td>`).join("")
     + `<td>${caso[id].length > 1 ? `<button data-tirar="${id}" data-i="${i}" aria-label="Remover linha ${i + 1}">×</button>` : ""}</td></tr>`).join("");
 }
 function camposTerreno() {
-  $("camposTerreno").innerHTML = (USA[caso.terreno.terreno_tipo] || []).map((k) => `<label>${TERRENO[k]} <input class="${k === "terreno_pts" ? "t" : "n"}" ${k === "terreno_pts" ? 'placeholder="2 0; 6 2; 12 2"' : 'type="number" step="any"'} data-t="${k}" value="${esc(caso.terreno[k])}"></label>`).join("");
+  $("camposTerreno").innerHTML = (USA[caso.terreno.terreno_tipo] || []).map((k) => `<label>${TERRENO[k]} <input class="${k === "terreno_pts" ? "t" : "n"}" ${k === "terreno_pts" ? 'placeholder="2 0; 6 2; 12 2"' : 'inputmode="decimal"'} id="f_terreno_${k}" data-t="${k}" value="${esc(txt(caso.terreno[k]))}"></label>`).join("");
 }
 function preencher(c) {
   caso = structuredClone(c);
-  document.querySelectorAll("[data-c]").forEach((e) => { e.value = caso[e.dataset.c] ?? ""; });
-  document.querySelectorAll("[data-fs]").forEach((e) => { e.value = caso.FS[e.dataset.fs] ?? ""; });
+  document.querySelectorAll("[data-c]").forEach((e) => { e.value = txt(caso[e.dataset.c]); });
+  document.querySelectorAll("[data-fs]").forEach((e) => { e.value = txt(caso.FS[e.dataset.fs]); });
   ["blocos", "materiais", "camadas"].forEach(tabela);
-  $("contato").value = caso.contato.modo; $("psi").value = caso.contato.psi ?? ""; $("ades").value = caso.contato.a ?? "";
+  $("contato").value = caso.contato.modo; $("psi").value = txt(caso.contato.psi); $("ades").value = txt(caso.contato.a);
   $("camposContato").hidden = caso.contato.modo !== "informado";
   $("terreno").value = caso.terreno.terreno_tipo; $("terreno").dispatchEvent(new Event("change"));
   adivinharForma(); desenharFormas(); mudou();
 }
+let cotas = [];
+window.addEventListener("resize", () => Cotas.sobrepor($("croqui"), cotas));
 let espera = null, pedido = 0;
 function mudou() { clearTimeout(espera); espera = setTimeout(calcular, 250); }
 async function calcular() {
@@ -84,6 +87,7 @@ async function calcular() {
     $("msg").textContent = "";
     $("quadro").innerHTML = "<table><tr><th>Verificação</th><th>Calculado</th><th>Exigido</th><th></th></tr>" + r.quadro.map(([a, b, c, s]) =>
       `<tr><td>${a}</td><td>${b}</td><td>${c}</td><td class="${s === null ? "" : s ? "ok" : "nok"}">${s === null ? "não verificada" : s ? "atende" : "não atende"}</td></tr>`).join("") + "</table>";
+    cotas = r.cotas; Cotas.desenhar($("croqui"), r.croqui, cotas);
     $("secao").innerHTML = r.secao; $("diagrama").innerHTML = r.diagrama;
     $("rodar").disabled = $("soMemoria").disabled = rodando;
     girar();
@@ -124,13 +128,13 @@ async function acompanhar() {
 }
 
 document.addEventListener("input", (e) => {
-  const d = e.target.dataset, v = e.target.type === "number" ? num(e.target.value) : e.target.value;
+  const d = e.target.dataset, v = e.target.classList.contains("n") ? num(e.target.value) : e.target.value;
   if (!caso) return;
   if (d.c) caso[d.c] = v; else if (d.fs) caso.FS[d.fs] = v; else if (d.t && e.target.id !== "terreno") caso.terreno[d.t] = v;
   else if (d.tab) { caso[d.tab][d.i][d.k] = v; if (d.tab === "blocos") { forma = "livre"; desenharFormas(); } }
   else if (e.target.id === "psi") caso.contato.psi = v; else if (e.target.id === "ades") caso.contato.a = v; else return;
   mudou();
-});
+}, true);                                  // na captura: as cotas do desenho avisam o campo sem propagar
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tirar]"), f = e.target.closest("[data-f]");
   if (t) {
@@ -142,7 +146,7 @@ document.addEventListener("click", (e) => {
 });
 $("montar").onclick = () => {
   try {
-    caso.blocos = montarBlocos(forma, +$("gH").value, +$("gh").value, +$("gB").value, +$("gT").value);
+    caso.blocos = montarBlocos(forma, ...["gH", "gh", "gB", "gT"].map((k) => num($(k).value)));
     $("erroMuro").textContent = ""; tabela("blocos"); mudou();
   } catch (e) { $("erroMuro").textContent = e.message; }
 };

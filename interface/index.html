@@ -13,10 +13,10 @@
 <section><h2>Muro <small>Geometry</small></h2>
 <p class="dica">Escolha a forma e as medidas para montar os blocos, ou edite a tabela livremente.</p>
 <div class="muros" id="muros"></div>
-<div id="gerador"><label>Altura do muro (m) <input class="n" type="number" step="0.5" min="0" id="gH"></label><label>Altura de cada bloco h (m) <input class="n" type="number" step="0.5" min="0" id="gh"></label>
-<label>Largura da base (m) <input class="n" type="number" step="0.5" min="0" id="gB"></label><label>Largura do topo (m) <input class="n" type="number" step="0.5" min="0" id="gT"></label>
+<div id="gerador"><label>Altura do muro (m) <input class="n" inputmode="decimal" id="gH"></label><label>Altura de cada bloco h (m) <input class="n" inputmode="decimal" id="gh"></label>
+<label>Largura da base (m) <input class="n" inputmode="decimal" id="gB"></label><label>Largura do topo (m) <input class="n" inputmode="decimal" id="gT"></label>
 <button id="montar">Montar blocos</button></div><p class="erro" id="erroMuro"></p>
-<label>Gabion slope α: inclinação para dentro do terreno (°) <input class="n" type="number" step="any" data-c="inclinacao"></label>
+<label>Gabion slope α: inclinação para dentro do terreno (°) <input class="n" inputmode="decimal" data-c="inclinacao" id="f_inclinacao"></label>
 <div class="rolar"><table id="blocos"></table></div><button id="maisBloco">+ bloco no topo</button>
 <p class="dica">O bloco 1 é o de baixo. Offset a: recuo da frente do bloco em relação à frente do bloco de baixo.</p></section>
 
@@ -29,25 +29,26 @@ Spacing of vertical partitions v; Connection strength Rs da união das caixas.</
 E e ν só entram no arquivo do GEO5, que exige o módulo do solo para importar o perfil.</p></section>
 
 <section><h2>Terreno e sobrecarga <small>Terrain e Surcharge</small></h2><select id="terreno" data-t="terreno_tipo"></select><div id="camposTerreno"></div>
-<label>Sobrecarga q no terreno (kPa) <input class="n" type="number" step="any" data-c="q"></label>
-<label>Terra na frente, acima da base (m) <input class="n" type="number" step="any" data-c="D_frente"></label>
+<label>Sobrecarga q no terreno (kPa) <input class="n" inputmode="decimal" data-c="q" id="f_q"></label>
+<label>Terra na frente, acima da base (m) <input class="n" inputmode="decimal" data-c="D_frente" id="f_D_frente"></label>
 <p class="dica">A terra na frente aparece só no desenho; a resistência dela é desprezada. Muro drenado, sem pressão de água.</p></section>
 
 <section><h2>Fundação <small>Foundation e Bearing capacity</small></h2>
 <label>Contato base-solo <select id="contato"><option value="solo">soil from geological profile: φ e c do solo da base</option><option value="informado">input angle of friction base-soil: informar</option></select></label>
-<span id="camposContato"><label>Atrito ψ (°) <input class="n" type="number" step="any" id="psi"></label><label>Adesão a (kPa) <input class="n" type="number" step="any" id="ades"></label></span><br>
-<label>Capacidade de carga R do solo de fundação (kPa) <input class="n" type="number" step="any" data-c="R"></label>
+<span id="camposContato"><label>Atrito ψ (°) <input class="n" inputmode="decimal" id="psi"></label><label>Adesão a (kPa) <input class="n" inputmode="decimal" id="ades"></label></span><br>
+<label>Capacidade de carga R do solo de fundação (kPa) <input class="n" inputmode="decimal" data-c="R" id="f_R"></label>
 <p class="aviso">Informe a capacidade de carga <b>última</b>, não a admissível: a verificação já divide R pelo fator de segurança. Em branco, a verificação não é feita.</p></section>
 
 <section><h2>Critérios <small>Settings, configuração Brasil</small></h2>
-<label>FS tombamento (SFo) <input class="n" type="number" step="any" data-fs="tombamento"></label><label>FS deslizamento (SFs) <input class="n" type="number" step="any" data-fs="deslizamento"></label>
-<label>FS base (SFb) <input class="n" type="number" step="any" data-fs="base"></label><label>FS tela (SFn) <input class="n" type="number" step="any" data-fs="tela"></label>
-<label>Allowable eccentricity e/d <input class="n" type="number" step="any" data-c="e_adm"></label><label>Redução do contato μ <input class="n" type="number" step="any" data-c="mu"></label>
-<label>Redução do atrito entre blocos γf <input class="n" type="number" step="any" data-c="gamma_f"></label><label>Pressão mínima k (0 desliga) <input class="n" type="number" step="any" data-c="k_min"></label>
+<label>FS tombamento (SFo) <input class="n" inputmode="decimal" data-fs="tombamento"></label><label>FS deslizamento (SFs) <input class="n" inputmode="decimal" data-fs="deslizamento"></label>
+<label>FS base (SFb) <input class="n" inputmode="decimal" data-fs="base"></label><label>FS tela (SFn) <input class="n" inputmode="decimal" data-fs="tela"></label>
+<label>Allowable eccentricity e/d <input class="n" inputmode="decimal" data-c="e_adm" id="f_e_adm"></label><label>Redução do contato μ <input class="n" inputmode="decimal" data-c="mu" id="f_mu"></label>
+<label>Redução do atrito entre blocos γf <input class="n" inputmode="decimal" data-c="gamma_f" id="f_gamma_f"></label><label>Pressão mínima k (0 desliga) <input class="n" inputmode="decimal" data-c="k_min" id="f_k_min"></label>
 <label>Dorso no GEO5 <select data-c="dorso"><option value="reto">straight back of the wall (retilíneo)</option><option value="real">standard approach (dorso real)</option></select></label>
 <p class="dica">Os FS, e/d, μ e γf valem no cálculo próprio; no GEO5 valem os da configuração Brasil. O cálculo próprio usa sempre o dorso retilíneo.</p></section>
 </div>
 <div id="direita">
+<section><h2>Desenho com cotas <small>as medidas em verde são editáveis</small></h2><div id="croqui"></div></section>
 <section><h2>Vista 3D <small>arraste para girar; duplo clique volta</small></h2><div id="vista"></div></section>
 <section><h2>Resultado do cálculo próprio</h2><p id="msg" class="erro"></p><div id="quadro"></div>
 <button id="rodar" class="principal">Calcular no GEO5 e gerar memória</button> <button id="soMemoria">Só a memória, sem o GEO5</button>
@@ -56,5 +57,5 @@ E e ν só entram no arquivo do GEO5, que exige o módulo do solo para importar 
 <section><h2>Tensões ativas no dorso</h2><div id="diagrama"></div></section>
 </div>
 </main>
-<script src="terrenos.js"></script><script src="app.js"></script>
+<script src="terrenos.js"></script><script src="cotas.js"></script><script src="app.js"></script>
 </body></html>

@@ -64,7 +64,62 @@ def _svg(W, H, corpo):
             f'font-family="Arial, sans-serif" font-size="11">{"".join(corpo)}</svg>')
 
 
-def secao(c, r=None):
+VERDE = "#1b8a2e"
+TRECHOS = {   # terreno: cotas de cada trecho depois da crista (rampa: ângulo e altura; horizontal: comprimento)
+    T.INCLINADO: [("omega", None)], T.INCL_HORIZ: [("omega", "h_omega")], T.DESCENDO: [("omega", "h_omega")],
+    T.HORIZ_INCL: ["terreno_a", ("omega", "h_omega")],
+    T.BERMA: [("omega", "h_omega"), "berma_b", ("omega2", "h_omega2")]}
+ROTULO = {"omega": "ω =", "omega2": "ω2 =", "h_omega": "h =", "h_omega2": "h2 =", "terreno_a": "a =", "berma_b": "b ="}
+
+
+def _cotas(c, s, X, Y, o):
+    """Traços de cota (em o) e lista das cotas editáveis: campo do formulário e posição no desenho."""
+    q = []
+
+    def linha(x1, y1, x2, y2):
+        o.append(f'<path d="M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}' + "".join(
+            f'M{x - 4:.1f} {y + 4:.1f}l8 -8' for x, y in ((x1, y1), (x2, y2))) + f'" stroke="{VERDE}" fill="none"/>')
+
+    def cota(campo, x, y, rot, un="m", alinha=""):
+        q.append({"campo": campo, "x": round(x, 1), "y": round(y, 1), "rot": rot, "un": un, "alinha": alinha})
+    xf = X(min(p[0] for b in s["g"] for p in b["pts"]))
+    for i, b in enumerate(s["g"]):
+        fe, te, tt, ft = b["pts"]                       # frente-base, costas-base, costas-topo, frente-topo
+        ym = (Y(fe[1]) + Y(ft[1])) / 2
+        linha(xf - 84, Y(fe[1]), xf - 84, Y(ft[1]))
+        cota(f"blocos_{i}_h", xf - 90, ym, "h =", alinha="dir")
+        cota(f"blocos_{i}_b", max(X(te[0]), X(tt[0])) + 5, ym, "b =", alinha="esq")
+        if i:
+            cota(f"blocos_{i}_a", min(X(fe[0]), X(ft[0])) - 5, ym, "a =", alinha="dir")
+    p0, p1 = s["g"][0]["pts"][:2]
+    cota("inclinacao", X((p0[0] + p1[0]) / 2), Y(min(p0[1], p1[1])) + 13, "α =", "°")
+    cota("D_frente", X(s["frente"][1][0]) - 5, Y(s["frente"][0][1]) + 11, "D =", alinha="dir")
+    if c["q"]:
+        cota("q", X(s["x1"]), Y(s["ter"][-1][1]) - 30, "q =", "kPa", "dir")
+    for t, a, b in zip(TRECHOS.get(c["terreno"]["terreno_tipo"], []), s["ter"], s["ter"][1:]):
+        xm, ym = (X(a[0]) + X(b[0])) / 2, (Y(a[1]) + Y(b[1])) / 2
+        if isinstance(t, str):
+            linha(X(a[0]), Y(a[1]) - 26, X(b[0]), Y(a[1]) - 26)
+            cota("terreno_" + t, xm, Y(a[1]) - 37, ROTULO[t])
+            continue
+        cota("terreno_" + t[0], xm + 4, ym + 14, ROTULO[t[0]], "°", "esq")
+        if t[1]:
+            linha(X(b[0]) + 14, Y(a[1]), X(b[0]) + 14, Y(b[1]))
+            cota("terreno_" + t[1], X(b[0]) + 18, ym, ROTULO[t[1]], alinha="esq")
+    for i, (z0, z1, _) in enumerate(K.camadas_z(c)[:-1]):
+        ya, yb = s["topo"][1] - z0, max(s["topo"][1] - z1, s["yb"])
+        if ya > yb:
+            linha(X(s["x1"]) - 10, Y(ya), X(s["x1"]) - 10, Y(yb))
+            cota(f"camadas_{i}_espessura", X(s["x1"]) - 16, (Y(ya) + Y(yb)) / 2, "", alinha="dir")
+    return q
+
+
+def croqui(c):
+    """Seção com as cotas editáveis: (svg, cotas)."""
+    return secao(c, cotas=True)
+
+
+def secao(c, r=None, cotas=False):
     s = cena(c)
     W, m = 640, 34
     e = min((W - 2 * m) / (s["x1"] - s["x0"]), 420 / (s["yt"] - s["yb"]))
@@ -96,11 +151,13 @@ def secao(c, r=None):
             y = next((a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(s["ter"], s["ter"][1:])
                       if b[0] > a[0] and a[0] - 1e-9 <= x <= b[0] + 1e-6), s["ter"][-1][1])
             o.append(f'<line x1="{X(x):.1f}" x2="{X(x):.1f}" y1="{Y(y) - 20:.1f}" y2="{Y(y) - 2:.1f}" stroke="#7c3aed" marker-end="url(#seta)"/>')
-        o.append(f'<text x="{X(s["x1"]):.1f}" y="{Y(s["ter"][-1][1]) - 24:.1f}" text-anchor="end" fill="#7c3aed">q = {br(c["q"])} kPa</text>')
-    xh = X(min(p[0] for b in s["g"] for p in b["pts"])) - 16
+        if not cotas:
+            o.append(f'<text x="{X(s["x1"]):.1f}" y="{Y(s["ter"][-1][1]) - 24:.1f}" text-anchor="end" fill="#7c3aed">q = {br(c["q"])} kPa</text>')
+    xh = X(min(p[0] for b in s["g"] for p in b["pts"])) - (150 if cotas else 16)
     y1, y2 = Y(s["topo"][1]), Y(s["g"][0]["pts"][1][1])
     o.append(f'<path d="M{xh:.1f} {y1:.1f}V{y2:.1f}M{xh - 4:.1f} {y1:.1f}h8M{xh - 4:.1f} {y2:.1f}h8" stroke="#111"/>'
-             f'<text x="{xh - 6:.1f}" y="{(y1 + y2) / 2:.1f}" text-anchor="end">H = {br(s["H"])} m</text>')
+             + (f'<text x="{xh - 4:.1f}" y="{y1 - 8:.1f}">' if cotas else
+                f'<text x="{xh - 6:.1f}" y="{(y1 + y2) / 2:.1f}" text-anchor="end">') + f'H = {br(s["H"])} m</text>')
     if r:
         em = r["empuxo"]
         o.append(f'<line x1="{X(em["topo"][0]):.1f}" y1="{Y(em["topo"][1]):.1f}" x2="{X(em["pe"][0]):.1f}" y2="{Y(em["pe"][1]):.1f}" '
@@ -118,6 +175,9 @@ def secao(c, r=None):
     for nome, cor, _ in s["faixas"]:
         o.append(f'<rect x="{m}" y="{y - 10:.1f}" width="14" height="11" fill="{cor}" stroke="#555"/><text x="{m + 20}" y="{y:.1f}">{html.escape(nome)}</text>')
         y += 18
+    if cotas:
+        q = _cotas(c, s, X, Y, o)
+        return _svg(W, Hh, o), q
     return _svg(W, Hh, o)
 
 

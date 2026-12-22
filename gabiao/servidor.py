@@ -34,7 +34,8 @@ def _rodar(bruto, com_geo5, pasta_exe):
 def calcular(bruto):
     c = C.normalizar(bruto)
     r = calculo.calcular(c)
-    return {"quadro": memoria.quadro(r), "ok": r["ok"], "secao": desenho.secao(c, r), "diagrama": desenho.diagrama(r)}
+    svg, cotas = desenho.croqui(c)
+    return {"croqui": svg, "cotas": cotas, "quadro": memoria.quadro(r), "ok": r["ok"], "secao": desenho.secao(c, r), "diagrama": desenho.diagrama(r)}
 
 
 class Tratador(BaseHTTPRequestHandler):
@@ -65,7 +66,7 @@ class Tratador(BaseHTTPRequestHandler):
             return self.send_error(403)
         u = urlparse(self.path)
         nome = "index.html" if u.path == "/" else u.path[1:]
-        if nome in ("index.html", "app.js", "terrenos.js", "estilo.css"):
+        if nome in ("index.html", "app.js", "terrenos.js", "cotas.js", "estilo.css"):
             return self._enviar((INTERFACE / nome).read_bytes(), TIPOS[Path(nome).suffix])
         if u.path == "/api/exemplos":
             return self._json([{"nome": p.stem, "caso": json.loads(p.read_text(encoding="utf-8"))} for p in sorted(EXEMPLOS.glob("*.json"))])
