@@ -61,6 +61,8 @@ def normalizar(c):
         out["materiais"].append(d)
     if not c.get("blocos"):
         raise ErroCaso("O muro não tem blocos.")
+    if len(c["blocos"]) < 2:
+        raise ErroCaso("O muro precisa de pelo menos dois blocos, como no GEO5.")
     out["blocos"] = []
     for i, b in enumerate(c["blocos"], 1):
         o = f"bloco {i}"

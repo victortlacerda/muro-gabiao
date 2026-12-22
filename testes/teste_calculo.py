@@ -1,5 +1,6 @@
 """Testes do cálculo próprio (sem GEO5):  python testes/teste_calculo.py"""
 import copy
+import json
 import math
 import sys
 import unittest
@@ -77,13 +78,24 @@ class Testes(unittest.TestCase):
                 ({"terreno_tipo": "poligonal (pontos)", "terreno_pts": "5 0"}, {"terreno_tipo": "horizontal"}))
         self.assertAlmostEqual(a["forcas"][0]["Fh"], b["forcas"][0]["Fh"], delta=.05)
 
-    def test_sobrecarga_no_talude(self):
-        """No talude, a cunha dá Kq = Ka·cos α·cos β/cos(α − β); a fórmula (como no GEO5) usa Ka, a favor da segurança."""
-        s = dict(SOLO, delta=15)
-        a, b = (K.empuxo(caso(camadas=[s], q=12, terreno=t), (1, 4), (2, 0))["forcas"][1]["Fh"] for t in
-                ({"terreno_tipo": "inclinado e horizontal", "omega": 12, "h_omega": 50}, {"terreno_tipo": "inclinado sem fim", "omega": 12}))
-        al, be = math.atan(1 / 4), math.radians(12)
-        self.assertAlmostEqual(a / b, math.cos(al) * math.cos(be) / math.cos(al - be), delta=.01)
+    def test_retas_do_terreno_geo5(self):
+        """Empuxo de quatro terrenos em relatórios do GEO5 Gravity Wall (dorso vertical, δ = 0, altura 3,5 m)."""
+        for pts, ref in (("2 1", 52.81), ("2 -1", 29.19), ("1 0; 3 1", 44.88), ("1 0; 3 -1", 35.23)):
+            c = caso(terreno={"terreno_tipo": "poligonal (pontos)", "terreno_pts": pts})
+            self.assertAlmostEqual(K.empuxo(c, (0, 3.5), (0, 0))["forcas"][0]["Fh"], ref, delta=.02)
+
+    def test_talude_sem_fim_geo5(self):
+        """Muro de 6 blocos com talude 1:20: base e cinco juntas iguais às do Gabion."""
+        from gabiao import conferir as V
+        from gabiao.geo5 import gabion as B
+        g = B.ler_relatorio((RAIZ / "testes/ref/geo5_talude.txt").read_text(encoding="utf-8-sig"))
+        b = json.loads((RAIZ / "exemplos/exemplo_6m.json").read_text(encoding="utf-8"))
+        b["terreno"] = {"terreno_tipo": "inclinado sem fim", "omega": math.degrees(math.atan(1 / 20))}
+        c = C.normalizar(b)
+        B.conferir_entrada(c, g)
+        v = V.comparar(c, K.calcular(c), g)
+        self.assertGreater(len(v["linhas"]), 30)
+        self.assertEqual(v["avisos"], [])
 
     def test_terreno_quebrado_entre_limites(self):
         def P(t):

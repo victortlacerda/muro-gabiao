@@ -5,6 +5,7 @@ import html
 import math
 import time
 
+from . import calculo as K
 from . import desenho as D
 from . import terreno as T
 from .desenho import br
@@ -133,9 +134,16 @@ def gerar(c, r, geo=None):
         d.tab("Coeficientes de empuxo ativo", ["Camada", "δ (°)", "K<sub>a</sub>", "K<sub>ac</sub>"],
               [[esc(k), br(t["delta"]), br(t["Ka"], 4), br(t["Kac"], 4)] for k, t in vistos.items()])
     else:
-        d.p("Como o terreno tem quebras, em cada profundidade z o programa procura o plano de ruptura, a partir do dorso, que dá o maior "
-            "empuxo. A tensão é a variação desse empuxo com a profundidade:")
-        d.eq("P(z) = máx<sub>θ</sub> [W·sen(θ − φ) − c·L·cos φ]/cos(θ − φ − δ − α<sub>d</sub>);  σ<sub>a</sub>(z) = dP/dz ≥ 0")
+        d.p("Como o terreno tem quebras, cada trecho reto do terreno, de inclinação β<sub>i</sub>, é prolongado até o dorso, que ele corta "
+            "na profundidade z<sub>i</sub>. Cada reta dá uma tensão de Coulomb:")
+        d.eq("σ<sub>i</sub>(z) = K<sub>a</sub>(β<sub>i</sub>)·γ·(z − z<sub>i</sub>) − 2·c·K<sub>ac</sub> ≥ 0;  σ<sub>q,i</sub> = K<sub>a</sub>(β<sub>i</sub>)·q")
+        d.p("Percorrem-se os trechos da crista para trás: um trecho mais íngreme que o anterior aumenta a tensão (vale a maior) e um menos "
+            "íngreme a limita (vale a menor). Trecho com β<sub>i</sub> &gt; φ entra com β = φ e K<sub>a</sub>·tan β<sub>i</sub>/tan φ.")
+        nomes = {"max": "vale a maior", "min": "vale a menor"}
+        d.tab("Retas do terreno na primeira camada", ["Trecho", "β<sub>i</sub> (°)", "z<sub>i</sub> (m)", "K<sub>a</sub>", "Regra"],
+              [[i, br(b), br(z), br(f * K.coef_ativo(c["camadas"][0]["phi"], c["camadas"][0]["delta"], b, em["alfa"])[0], 4),
+                "primeiro trecho" if i == 1 else nomes[modo]]
+               for i, (z, b, f, modo) in enumerate(K.retas_terreno(c, c["camadas"][0]["phi"], em["alfa"]), 1)])
     if c["k_min"]:
         d.p(f"Aplica-se a pressão mínima (Consider the minimum pressure) à componente horizontal do solo: σ<sub>h</sub> = máx(σ<sub>a</sub>·cos(δ + α<sub>d</sub>); k·σ<sub>z</sub>), com k = {br(c['k_min'])}. A componente vertical é σ<sub>a</sub>·sen(δ + α<sub>d</sub>).")
     d.fig("Componente horizontal das tensões no dorso de cálculo", D.diagrama(r))

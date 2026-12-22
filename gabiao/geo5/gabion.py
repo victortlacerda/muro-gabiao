@@ -9,10 +9,12 @@
 """
 from __future__ import annotations
 
+import math
 import re
 import time
 from pathlib import Path
 
+from .. import terreno as T
 from . import driver as G
 from . import trava
 from .modelo import gerar_xml
@@ -121,28 +123,57 @@ class Tela:
                 self.digitar(campo, v)
             self.confirmar(d, "TGE_Dlg_1_Material")
 
-    def geometria(self, c):
-        self.quadro("Geometry")
+    def apagar(self, n, linha=1):
+        """Apaga n linhas da tabela do quadro aberto, clicando sempre na mesma linha. O clique alterna a seleção: se a
+        linha já estava marcada, o DELETE não pergunta nada, e é preciso clicar de novo."""
         grid = self.ctrl("TEnvSelectionGrid")[0]
-        for _ in range(3):                         # o projeto novo já traz 3 blocos; cada DELETE apaga um
-            grid.click_input(coords=(20, 49))      # primeira linha da tabela
-            time.sleep(0.3)
+        for _ in range(4 * n):
+            if n == 0:
+                return
+            grid.click(coords=(20, 30 + 19 * linha))
+            time.sleep(0.4)
             grid.type_keys("{DELETE}", set_foreground=True)
             time.sleep(0.6)
             q = self.g._visivel("TMsgBox")
-            if q is not None and not self.g._responder(q, ("Yes",)):
-                raise G.ErroGeo5("O Gabion não deixou apagar os blocos do projeto novo")
-            time.sleep(0.4)
-        for b in c["blocos"]:
+            if q is not None and self.g._responder(q, ("Yes",)):
+                n -= 1
+        if n:
+            raise G.ErroGeo5("O Gabion não apagou as linhas que vêm no projeto novo")
+
+    def _bloco(self, d, b):
+        self.lista(0, b["material"], d)            # a lista começa com "(not assigned)"
+        f = self.campos(d)
+        self.digitar(f[0], b["b"])
+        self.digitar(f[1], b["h"])
+        if len(f) > 2:                             # o bloco 1 não tem deslocamento
+            self.digitar(f[2], b["a"])
+
+    def geometria(self, c, existentes=3):
+        """O projeto novo traz 3 blocos e o GEO5 não deixa menos de 2: apaga o terceiro, edita os dois de baixo e
+        acrescenta os outros."""
+        classe = "TGE_Dlg_1_Blok"
+        self.quadro("Geometry")
+        self.apagar(existentes - 2)
+        for i, linha in ((1, 2), (2, 1)):          # a tabela mostra o bloco de cima primeiro
+            for _ in range(3):
+                self.ctrl("TEnvSelectionGrid")[0].click(coords=(100, 30 + 19 * linha))
+                time.sleep(0.5)
+                bs = [x for x in self.ctrl("TEnvButton") if x.window_text().replace("&", "") == f"Edit No. {i}"]
+                if bs:
+                    break
+            else:
+                raise G.ErroGeo5(f"Não consegui abrir o bloco {i} do Gabion")
+            bs[0].click()
+            d = self.dialogo(classe)
+            self._bloco(d, c["blocos"][i - 1])
+            next(x for x in self.ctrl("TEnvButton", d) if x.window_text().replace("&", "") == "OK").click()
+            time.sleep(0.8)
+            self.erro()
+        for b in c["blocos"][2:]:
             self.botao("Add").click()
-            d = self.dialogo("TGE_Dlg_1_Blok")
-            self.lista(0, b["material"], d)        # a lista começa com "(not assigned)"
-            f = self.campos(d)
-            self.digitar(f[0], b["b"])
-            self.digitar(f[1], b["h"])
-            if len(f) > 2:                         # o bloco 1 não tem deslocamento
-                self.digitar(f[2], b["a"])
-            self.confirmar(d, "TGE_Dlg_1_Blok")
+            d = self.dialogo(classe)
+            self._bloco(d, b)
+            self.confirmar(d, classe)
         self.digitar(self.campos()[0], c["inclinacao"])
 
     def resto(self, c):
@@ -153,18 +184,42 @@ class Tela:
             f = self.campos()
             self.digitar(f[0], c["contato"]["psi"])
             self.digitar(f[1], c["contato"]["a"])
-        if c["terreno"]["terreno_tipo"] != "horizontal":
-            import math
-            self.quadro("Terrain")
-            bs = [b for b in self.ctrl("TEnvButton") if not b.window_text()]
-            y = min(b.rectangle().top for b in bs)
-            sorted([b for b in bs if b.rectangle().top - y < 12], key=lambda b: b.rectangle().left)[1].click()
-            time.sleep(1)
-            self.digitar(self.campos()[1], 1 / math.tan(math.radians(c["beta"])))     # Slope 1:s
+        self.terreno(c)
         self.quadro("Stage settings")
         self.lista(1, 1 if c["dorso"] == "reto" else 0)
 
+    def terreno(self, c, existentes=0):
+        """Quadro Terrain: figura 2 para o talude sem fim; nos outros, a figura geral com os pontos (z para baixo)."""
+        rel, m = T.relativos(c["terreno"])
+        if not rel and not m:
+            return
+        self.quadro("Terrain")
+        bs = [b for b in self.ctrl("TEnvButton") if not b.window_text()]
+        y = min(b.rectangle().top for b in bs)
+        figuras = sorted([b for b in bs if b.rectangle().top - y < 12], key=lambda b: b.rectangle().left)
+        figuras[10 if rel else 1].click()
+        time.sleep(1)
+        if not rel:
+            self.digitar(self.campos()[1], 1 / m)  # Slope 1:s
+            return
+        if existentes:
+            self.apagar(existentes, linha=2)
+        classe = "TTLZ_Dlg_1ObecnyTeren"
+        self.botao("Add").click()
+        d = self.dialogo(classe)
+        for x, y in rel:                           # o ponto (0; 0) já existe; o quadro fica aberto para o próximo
+            f = self.campos(d)
+            self.digitar(f[0], x)
+            self.digitar(f[1], -y)
+            self.botao("Add", d).click()
+            time.sleep(0.6)
+            self.erro()
+        self.botao("Cancel", d).click()
+        time.sleep(0.5)
+
     def capacidade(self, R):
+        """Os campos só ficam ativos depois que existe uma análise em Verification."""
+        self.quadro("Verification")
         self.quadro("Bearing cap.")
         if R is None:
             next(c for c in self.ctrl("TEnvRadioButton") if c.window_text() == "Do not calculate").click()
