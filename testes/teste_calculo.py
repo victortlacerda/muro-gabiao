@@ -1,0 +1,113 @@
+"""Testes do cálculo próprio (sem GEO5):  python testes/teste_calculo.py"""
+import copy
+import math
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from gabiao import calculo as K  # noqa: E402
+from gabiao import caso as C  # noqa: E402
+
+MAT = {"nome": "Gabiao", "gamma": 17, "phi": 35, "c": 0, "Rt": 40, "v": 1, "Rs": 40}
+SOLO = {"nome": "Areia", "espessura": 10, "gamma": 18, "gamma_sat": 20, "phi": 30, "c": 0, "delta": 0, "E": 20, "nu": .3}
+
+
+def caso(**k):
+    c = {"nome": "t", "inclinacao": 0, "materiais": [MAT], "blocos": [{"b": 2, "h": 1, "a": 0, "material": 1}] * 3,
+         "camadas": [SOLO], "beta": 0, "q": 0, "contato": {"modo": "solo"}, "R": None,
+         "FS": dict.fromkeys(("tombamento", "deslizamento", "base", "tela"), 1.5), "mu": 1, "gamma_f": 1, "e_adm": .333}
+    return C.normalizar(copy.deepcopy({**c, **k}))
+
+
+def cunha(phi, delta, beta, alfa, H=1.0):
+    """Coulomb por força bruta: maior empuxo entre todas as cunhas planas."""
+    f, d, b, a = (math.radians(v) for v in (phi, delta, beta, alfa))
+    pe, melhor = (H * math.tan(a), -H), 0
+    for i in range(1, 90000):
+        t = b + (math.pi / 2 - b) * i / 90000          # plano de ruptura com a horizontal
+        den = math.tan(t) - math.tan(b)
+        x = (math.tan(t) * pe[0] + H) / den if den > 1e-9 else 0
+        A, _, _ = K.area_cg([(0, 0), pe, (x, x * math.tan(b))])
+        if A <= 0 or t <= f:
+            continue
+        # equilíbrio: W, P (inclinado δ+α da horizontal) e R (inclinado φ da normal ao plano)
+        P = A * math.sin(t - f) / math.cos(t - f - d - a)
+        melhor = max(melhor, P)
+    return 2 * melhor / H ** 2
+
+
+class Testes(unittest.TestCase):
+    def test_rankine_a_mao(self):
+        r = K.calcular(caso())
+        P = 18 * 9 / 2 / 3                                    # Ka = 1/3: 27 kN/m
+        e = r["empuxo"]["forcas"][0]
+        self.assertAlmostEqual(e["Fh"], P, 9)
+        self.assertAlmostEqual(e["y"], 1, 9)
+        self.assertAlmostEqual(r["externa"]["tombamento"]["FS"], 102 * 1 / 27, 9)
+        self.assertAlmostEqual(r["externa"]["deslizamento"]["FS"], 102 * math.tan(math.radians(30)) / 27, 9)
+        self.assertAlmostEqual(r["esforcos"]["e"], 27 / 102, 9)
+        self.assertAlmostEqual(r["fundacao"]["sigma"], 102 / (2 - 54 / 102), 9)
+
+    def test_coulomb_contra_cunhas(self):
+        for p in ((30, 0, 0, 0), (30, 20, 10, 0), (35, 23, 15, 12), (28, 14, 0, -8), (33, 0, 20, 20)):
+            self.assertAlmostEqual(K.coef_ativo(*p)[0], cunha(*p), 5, p)
+
+    def test_coesao_e_sobrecarga(self):
+        s = dict(SOLO, c=5)
+        r = K.empuxo(caso(camadas=[s], q=10), (2, 3), (2, 0))
+        ka, z0 = 1 / 3, None
+        z0 = (2 * 5 / math.sqrt(ka) - 10) / 18                # profundidade com tração, já com q
+        tot = sum(f["Fh"] for f in r["forcas"])
+        self.assertAlmostEqual(tot, 18 * ka * (3 - z0) ** 2 / 2, 9)
+
+    def test_camadas_iguais_nao_mudam(self):
+        a = K.calcular(caso(q=7, inclinacao=6))
+        b = K.calcular(caso(q=7, inclinacao=6, camadas=[dict(SOLO, nome="A", espessura=1.3), dict(SOLO, nome="B")]))
+        self.assertAlmostEqual(a["externa"]["tombamento"]["FS"], b["externa"]["tombamento"]["FS"], 9)
+
+    def test_inclinado_equilibrio(self):
+        """Resultante transportada para o centro da base: o momento tem de fechar com N·e."""
+        r = K.calcular(caso(inclinacao=6, q=5, blocos=[{"b": 2, "h": 1, "a": 0, "material": 1},
+                                                      {"b": 1.5, "h": 1, "a": .2, "material": 1},
+                                                      {"b": 1, "h": 1, "a": .1, "material": 1}]), True)
+        s, a = r["esforcos"], math.radians(6)
+        cx, cy = math.cos(a), -math.sin(a)                    # centro da base (d/2 = 1)
+        M = sum(f["Fh"] * (f["y"] - cy) - f["Fv"] * (f["x"] - cx) for f in r["forcas"])
+        self.assertAlmostEqual(M, s["N"] * s["e"], 9)
+        self.assertAlmostEqual(math.hypot(s["N"], s["H"]), math.hypot(s["Fv"], s["Fh"]), 9)
+
+    def test_solo_nos_degraus(self):
+        bl = [{"b": 2, "h": 1, "a": 0, "material": 1}, {"b": 1, "h": 1, "a": 0, "material": 1}]
+        r = K.calcular(caso(blocos=bl), True)
+        # entre o dorso real e a reta (1; 2)-(2; 0): área líquida = triângulo 1 × 2 / 2 − degrau 1 × 1 = 0
+        self.assertFalse([f for f in r["forcas"] if "degraus" in f["nome"]])
+
+    def test_demo_publicado_do_geo5(self):
+        """Forças do exemplo Demo01 do Gabion (figuras da ajuda do GEO5) e percentuais que o GEO5 mostra."""
+        def f(Fx, Fz, x, z):
+            return {"nome": "", "Fh": -Fx, "Fv": Fz, "x": x, "y": -z}
+        junta = [f(0, 195.50, 1.29, -2.02), f(0, 41.48, 2.18, -3.01), f(-81.81, 88.41, 2.96, -1.71), f(-6.99, 6.98, 2.90, -1.72)]
+        s = K.esforcos(junta, (0, 0), 3.5, 0)
+        c = caso()
+        v = K.tomb_desl(s, 35, 0, c)
+        i = K.interna(s, {"h": 1, "mat": MAT}, 0, 1, 1.5)
+        for r, uso in ((v["tombamento"], .364), (v["deslizamento"], .572), (i["pressao"], .818), (i["junta"], .818)):
+            self.assertAlmostEqual(1.5 / r["FS"], uso, delta=.002)
+
+    def test_peso_demo_geo5(self):
+        bl = [{"b": b, "h": 1, "a": 0, "material": 1} for b in (3.5, 3.5, 2.5, 2.5, 2, 1)]
+        p = K.calcular(caso(blocos=bl))["forcas"][0]
+        self.assertAlmostEqual(p["Fv"], 255, 9)
+        self.assertAlmostEqual(p["x"], 1.40, delta=.005)
+        self.assertAlmostEqual(p["y"], 2.43, delta=.005)
+
+    def test_entradas_invalidas(self):
+        for k in ({"beta": 31}, {"blocos": []}, {"q": None}, {"R": -1}, {"contato": {}},
+                  {"blocos": [{"b": 1, "h": 1, "a": 0, "material": 1}, {"b": 2, "h": 1, "a": 0, "material": 1}]}):
+            with self.assertRaises(C.ErroCaso, msg=k):
+                caso(**k)
+
+
+if __name__ == "__main__":
+    unittest.main()
