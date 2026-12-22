@@ -32,5 +32,8 @@ project` (solos, camadas, sobrecarga e a configuração Brasil). O resto é digi
 - Trecho de terreno mais íngreme que φ: no caso medido, o cálculo próprio ficou 8% acima do GEO5, a favor da segurança.
 - Talude, berma e talude com os dois taludes de mesma inclinação: num caso do Gravity Wall (φ 30°, δ 0, H 6 m, 1:2) o GEO5 não fez
   a ligação por reta: 141,5 kN/m, contra 146,9 deste programa e 143,0 da envoltória. O programa mantém a ligação, a favor da segurança.
+  Com o segundo talude mais suave (cerca de 25° e 20°, H 6 m, dorso vertical, δ 0, q 0), o Gravity Wall deu 146,5 kN/m, contra
+  147,3 da ligação e 143,4 da envoltória. Ou seja, o GEO5 parece ligar por reta só quando o segundo talude é mais suave. Segundo
+  talude mais íngreme que o primeiro: sem medição. (Medições do app do muro de gravidade, 22/12/2026.)
 - Terreno que desce logo atrás do muro com degraus atrás: conferido com a cunha de tentativa de Coulomb (24 casos, até 2%); a
   terra sobre os degraus entra na altura, porque o dorso de cálculo sai da crista. Não comparado com o GEO5 nesse formato.
