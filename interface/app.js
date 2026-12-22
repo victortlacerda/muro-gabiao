@@ -76,7 +76,7 @@ function preencher(c) {
   adivinharForma(); desenharFormas(); mudou();
 }
 let cotas = [];
-window.addEventListener("resize", () => Cotas.sobrepor($("croqui"), cotas));
+new ResizeObserver(() => Cotas.sobrepor($("croqui"), cotas)).observe($("croqui"));  // janela ou coluna mudou de largura
 let espera = null, pedido = 0;
 function mudou() { clearTimeout(espera); espera = setTimeout(calcular, 250); }
 async function calcular() {
