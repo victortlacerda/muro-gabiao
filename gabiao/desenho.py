@@ -204,7 +204,7 @@ def diagrama(r):
         o.append(f'<polygon points="{X(0):.1f},{Y(0):.1f} {p} {X(0):.1f},{Y(H):.1f}" fill="{cor}" fill-opacity=".15" stroke="{cor}" stroke-width="1.8"/>')
     o.append(f'<circle cx="{X(mx[0]):.1f}" cy="{Y(mx[1]):.1f}" r="4" fill="#b91c1c"/><text x="{X(mx[0]) + 7:.1f}" y="{Y(mx[1]) - 4:.1f}" '
              f'fill="#b91c1c">{br(mx[0], 1)} kPa</text><text x="{X(mx[0]) + 7:.1f}" y="{Y(mx[1]) + 9:.1f}" fill="#b91c1c">z = {br(mx[1])} m</text>')
-    o.append(f'<text x="{m}" y="10">σa (kPa)</text><text x="4" y="{Hh - 26}">z (m)</text>'
+    o.append(f'<text x="{m}" y="10">σh (kPa)</text><text x="4" y="{Hh - 26}">z (m)</text>'
              f'<rect x="{m}" y="{Hh - 16}" width="12" height="10" fill="#0f766e"/><text x="{m + 16}" y="{Hh - 7}">solo</text>'
              f'<rect x="{m + 70}" y="{Hh - 16}" width="12" height="10" fill="#7c3aed"/><text x="{m + 86}" y="{Hh - 7}">solo + sobrecarga</text>')
     return _svg(W, Hh, o)

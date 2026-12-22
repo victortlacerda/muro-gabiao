@@ -125,7 +125,8 @@ def gerar(c, r, geo=None):
            "O peso do solo entre os degraus e essa reta foi desprezado."))
     if c["beta"] is not None:
         d.eq("K<sub>a</sub> = cos²(φ − α<sub>d</sub>) / {cos²α<sub>d</sub>·cos(α<sub>d</sub> + δ)·[1 + √(sen(φ + δ)·sen(φ − β)/(cos(α<sub>d</sub> + δ)·cos(α<sub>d</sub> − β)))]²}")
-        d.eq("σ<sub>a</sub> = K<sub>a</sub>·(σ<sub>z</sub> + q) − 2·c·K<sub>ac</sub> ≥ 0")
+        d.eq("σ<sub>a</sub> = K<sub>a</sub>·σ<sub>z</sub> − 2·c·K<sub>ac</sub> ≥ 0 (solo);  σ<sub>q</sub> = K<sub>a</sub>·q (sobrecarga)")
+        d.p("As duas tensões atuam inclinadas δ + α<sub>d</sub> em relação à horizontal.")
         vistos = {}
         for t in em["trechos"]:
             vistos.setdefault(t["camada"], t)
@@ -136,8 +137,8 @@ def gerar(c, r, geo=None):
             "empuxo. A tensão é a variação desse empuxo com a profundidade:")
         d.eq("P(z) = máx<sub>θ</sub> [W·sen(θ − φ) − c·L·cos φ]/cos(θ − φ − δ − α<sub>d</sub>);  σ<sub>a</sub>(z) = dP/dz ≥ 0")
     if c["k_min"]:
-        d.p(f"Aplica-se a pressão mínima (Consider the minimum pressure): σ<sub>a</sub> ≥ k·σ<sub>z</sub>, com k = {br(c['k_min'])}.")
-    d.fig("Tensões ativas no dorso de cálculo", D.diagrama(r))
+        d.p(f"Aplica-se a pressão mínima (Consider the minimum pressure) à componente horizontal do solo: σ<sub>h</sub> = máx(σ<sub>a</sub>·cos(δ + α<sub>d</sub>); k·σ<sub>z</sub>), com k = {br(c['k_min'])}. A componente vertical é σ<sub>a</sub>·sen(δ + α<sub>d</sub>).")
+    d.fig("Componente horizontal das tensões no dorso de cálculo", D.diagrama(r))
     # ---------------------------------------------------------------- base
     d.h2("Verificação da base (Verification)")
     d.p("Momentos em torno do canto inferior da frente do bloco 1; F<sub>h</sub> positivo empurra o muro para a frente e F<sub>v</sub> "

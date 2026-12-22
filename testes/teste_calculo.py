@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from gabiao import calculo as K  # noqa: E402
 from gabiao import caso as C  # noqa: E402
 
+RAIZ = Path(__file__).resolve().parent.parent
 MAT = {"nome": "Gabiao", "gamma": 17, "phi": 35, "c": 0, "Rt": 40, "v": 1, "Rs": 40}
 SOLO = {"nome": "Areia", "espessura": 10, "gamma": 18, "gamma_sat": 20, "phi": 30, "c": 0, "delta": 0, "E": 20, "nu": .3}
 
@@ -56,10 +57,11 @@ class Testes(unittest.TestCase):
     def test_coesao_e_sobrecarga(self):
         s = dict(SOLO, c=5)
         r = K.empuxo(caso(camadas=[s], q=10), (2, 3), (2, 0))
-        ka, z0 = 1 / 3, None
-        z0 = (2 * 5 / math.sqrt(ka) - 10) / 18                # profundidade com tração, já com q
-        tot = sum(f["Fh"] for f in r["forcas"])
-        self.assertAlmostEqual(tot, 18 * ka * (3 - z0) ** 2 / 2, 9)
+        ka = 1 / 3
+        z0 = 2 * 5 / math.sqrt(ka) / 18                       # profundidade com tração
+        solo, sob = (f["Fh"] for f in r["forcas"])
+        self.assertAlmostEqual(solo, 18 * ka * (3 - z0) ** 2 / 2, 9)
+        self.assertAlmostEqual(sob, ka * 10 * 3, 9)           # a sobrecarga entra inteira, como no GEO5
 
     def test_terreno_quebrado(self):
         """A cunha numérica repete a fórmula quando o terreno quebrado degenera em horizontal ou em talude longo."""
@@ -94,6 +96,24 @@ class Testes(unittest.TestCase):
         s = dict(SOLO, c=100)
         r = K.empuxo(caso(camadas=[s], k_min=.2), (2, 3), (2, 0))
         self.assertAlmostEqual(r["forcas"][0]["Fh"], .2 * 18 * 9 / 2, 9)
+
+    def test_relatorio_geo5(self):
+        """Forças, momentos e esforços de um relatório real do Gabion: duas camadas, coesão, pressão mínima, sobrecarga."""
+        from gabiao import caso as C
+        from gabiao.geo5 import gabion as B
+        g = B.ler_relatorio((RAIZ / "testes/ref/geo5_8blocos.txt").read_text(encoding="utf-8-sig"))
+        c = C.ler(RAIZ / "exemplos/exemplo_6m.json")
+        c["blocos"] = [{"b": b, "h": h, "a": a, "material": 1} for _, b, h, a, _ in g["blocos"]]
+        r = K.calcular(c)
+        for r, q in ((r, g["externa"]), (r["juntas"][0], g["juntas"][1])):
+            for a, b in zip(r["forcas"], q["forcas"]):
+                self.assertAlmostEqual(a["Fh"], b["Fh"], delta=.011)
+                self.assertAlmostEqual(a["Fv"], b["Fv"], delta=.011)
+            s = r["esforcos"]
+            for a, b in ((s["Mres"], q["Mres"]), (s["Movr"], q["Mtomb"]), (s["H"], q["H"])):
+                self.assertAlmostEqual(a / b, 1, delta=.001)
+            d = r.get("externa", r)["deslizamento"]
+            self.assertAlmostEqual(d["FS"], q["FS_desl"], delta=.0051)
 
     def test_camadas_iguais_nao_mudam(self):
         a = K.calcular(caso(q=7, inclinacao=6))

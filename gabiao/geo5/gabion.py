@@ -35,7 +35,7 @@ class Tela:
         self.g.main.type_keys("{DOWN}" * k + "{ENTER}", set_foreground=True)
         time.sleep(1.2)
         self.erro()
-        subs = [c for c in self.g.main.descendants() if c.class_name().startswith("TSubForm") and c.is_visible()]
+        subs = [c for c in self.g.main.descendants() if c.class_name().lower().startswith("tsubform") and c.is_visible()]
         self.nome_sub = [c.window_text() for c in subs]
         self.sub = next((c for c in subs if c.window_text().strip().lower().startswith(nome.lower()[:7])), None)
         if self.sub is None:
@@ -62,7 +62,7 @@ class Tela:
         time.sleep(0.6)
 
     def digitar(self, campo, v):
-        txt = f"{v:.2f}".replace(".", ",") if isinstance(v, (int, float)) else G._escapar(str(v))
+        txt = f"{v:.2f}".replace(".", ",") if isinstance(v, (int, float)) else G._escapar(str(v)).replace(" ", "{SPACE}")
         campo.click()
         campo.type_keys("^a{BACKSPACE}" + txt + "{TAB}", set_foreground=True, with_spaces=True)
         time.sleep(0.2)
@@ -120,15 +120,14 @@ class Tela:
     def geometria(self, c):
         self.quadro("Geometry")
         grid = self.ctrl("TEnvSelectionGrid")[0]
-        grid.set_focus()
-        grid.send_keystrokes("^a")
-        time.sleep(0.5)
-        grid.send_keystrokes("{DELETE}")
-        time.sleep(1)
-        q = self.g._visivel("TMsgBox")
-        if q is not None and not self.g._responder(q, ("Yes",)):
-            raise G.ErroGeo5("O Gabion não deixou apagar os blocos do projeto novo")
-        time.sleep(0.8)
+        for _ in range(3):                         # o projeto novo já traz 3 blocos; cada DELETE apaga um
+            grid.set_focus()
+            grid.send_keystrokes("{DELETE}")
+            time.sleep(0.6)
+            q = self.g._visivel("TMsgBox")
+            if q is not None and not self.g._responder(q, ("Yes",)):
+                raise G.ErroGeo5("O Gabion não deixou apagar os blocos do projeto novo")
+            time.sleep(0.4)
         for b in c["blocos"]:
             self.botao("Add").click()
             d = self.dialogo("TGE_Dlg_1_Blok")
@@ -159,3 +158,148 @@ class Tela:
             self.digitar(self.campos()[1], 1 / math.tan(math.radians(c["beta"])))     # Slope 1:s
         self.quadro("Stage settings")
         self.lista(1, 1 if c["dorso"] == "reto" else 0)
+
+    def capacidade(self, R):
+        self.quadro("Bearing cap.")
+        if R is None:
+            next(c for c in self.ctrl("TEnvRadioButton") if c.window_text() == "Do not calculate").click()
+            time.sleep(0.8)
+        else:
+            self.lista(0, 0)                       # Stress in the footing bottom: rectangle
+            self.digitar(self.campos()[0], R)
+
+
+def rodar(c, destino, pasta_exe=None, log=print):
+    """Leva o caso ao Gabion, calcula e devolve o relatório lido (com "fotos": [(título, arquivo)])."""
+    destino = Path(destino)
+    destino.mkdir(parents=True, exist_ok=True)
+    xml = gerar_xml(c, destino / "perfil_entrada.xml")
+    pasta = {"pasta": pasta_exe} if pasta_exe else {}
+    fotos = []
+    with trava.usar(log):
+        sc = G.Geo5("sheeting_check", log=log, **pasta)
+        try:
+            sc.abrir()
+            sc.importar_xml(xml)
+            sc.copiar_dados()
+        finally:
+            sc.fechar()
+        g = G.Geo5("gabion", log=log, **pasta)
+
+        def foto(titulo, nome):
+            from .foto import foto as tirar
+            try:
+                arq = destino / f"geo5_{nome}.png"
+                im = tirar(g.main.handle)
+                im.crop((8, 8, im.width - 8, im.height - 8)).save(arq)
+                fotos.append((titulo, str(arq)))
+            except Exception as e:  # noqa: BLE001
+                log(f"  (imagem {nome} não saiu: {e})")
+        try:
+            g.abrir()
+            g.colar_dados_novo()
+            t = Tela(g)
+            log("Preenchendo o muro no Gabion")
+            t.pressao_minima(c["k_min"])
+            t.materiais(c)
+            t.geometria(c)
+            t.resto(c)
+            t.capacidade(c["R"])
+            t.juntas(len(c["blocos"]) - 1)
+            for titulo, quadro, nome in (("Geometria do muro (Geometry)", "Geometry", "geometria"),
+                                         ("Terreno (Terrain)", "Terrain", "terreno"),
+                                         ("Capacidade de carga (Bearing cap.)", "Bearing cap.", "base"),
+                                         ("Juntas entre blocos (Dimensioning)", "Dimensioning", "juntas"),
+                                         ("Verificação da base (Verification)", "Verification", "verificacao")):
+                t.quadro(quadro)
+                foto(titulo, nome)
+            g.salvar_como(destino / "gabion.gga")
+            arq = g.exportar_relatorio(destino / "gabion_relatorio.txt")
+        except Exception:
+            foto("Erro", "erro")
+            raise
+        finally:
+            g.fechar()
+    r = ler_relatorio(G.ler_relatorio(arq))
+    r["fotos"], r["relatorio"] = fotos, str(arq)
+    conferir_entrada(c, r)
+    return r
+
+
+# ------------------------------------------------------------------ relatório
+def _f(x):
+    return float(x.strip().replace(",", "."))
+
+
+def _v(rot, txt):
+    m = re.search(rot + r"\s*=\s*(-?[\d.,]+)", txt)
+    return _f(m.group(1)) if m else None
+
+
+def _forcas(bloco):
+    """Fh, z, Fv, x: x a partir da frente da base (ou da junta) e z negativo para cima."""
+    out = []
+    for ln in bloco.splitlines():
+        c = ln.split("\t")
+        if len(c) >= 6 and re.fullmatch(r"\s*-?[\d,.]+\s*", c[1]):
+            out.append({"nome": c[0].strip(), "Fh": _f(c[1]), "y": -_f(c[2]), "Fv": _f(c[3]), "x": _f(c[4])})
+    return out
+
+
+def _externa(bloco):
+    fs = [_f(x) for x in re.findall(r"Safety factor = ([\d.,]+)", bloco)] + [None, None]
+    return {"forcas": _forcas(bloco), "Mres": _v("Mres", bloco), "Mtomb": _v("Movr", bloco), "Hres": _v("Hres", bloco),
+            "H": _v("Hact", bloco), "FS_tomb": fs[0], "FS_desl": fs[1]}
+
+
+def _linhas_tabela(txt, titulo, fim):
+    a = txt.find("\n" + titulo)
+    b = txt.find(fim, a)
+    linhas = txt[a:b].splitlines() if a >= 0 and b > a else []
+    return [[x.strip() for x in ln.split("\t")] for ln in linhas if ln.split("\t")[0].strip().isdigit()]
+
+
+def ler_relatorio(txt):
+    cortes = [(m.start(), m.group(1)) for m in re.finditer(
+        r"\n(Verification No\.|Bearing capacity of foundation soil\n|Dimensioning No\.)", txt)]
+    partes = {"Ver": [], "Bea": [], "Dim": []}
+    for (i, nome), (f, _) in zip(cortes, cortes[1:] + [(len(txt), "")]):
+        partes[nome[:3]].append(txt[i:f])
+    if not partes["Ver"] or not partes["Dim"]:
+        raise G.ErroGeo5("O relatório do Gabion veio incompleto (faltam Verification ou Dimensioning)")
+    r = {"externa": _externa(partes["Ver"][0]), "juntas": {}, "fundacao": None}
+    if partes["Bea"]:
+        b = partes["Bea"][0]
+        r["fundacao"] = {"e_rel": _v(r"Max\. eccentricity of normal force\s+e", b),
+                         "sigma": _v(r"Max\. stress at footing bottom\s+σ", b), "FS": _v("Safety factor", b)}
+    for d in partes["Dim"]:
+        m = re.search(r"joint above the block No\.:\s*(\d+)", d)
+        if not m:
+            continue
+        fs = [_f(x) for x in re.findall(r"Safety factor = ([\d.,]+)", d)] + [None] * 4
+        est = [_f(x) for x in re.findall(r"Computed stress-state\s*=\s*([\d.,]+)", d)] + [None, None]
+        r["juntas"][int(m.group(1))] = {**_externa(d), "sigma": _v("Maximum pressure on the bottom block", d),
+                                        "T": _v("Average value of pressure on face", d),
+                                        "Qtr": _v("Shear force transferred by friction", d),
+                                        "Fs": est[0], "Ft": est[1], "FS_pressao": fs[2], "FS_junta": fs[3]}
+    r["blocos"] = [(int(x[0]), _f(x[1]), _f(x[2]), 0.0 if x[3] in ("-", "") else _f(x[3]), x[4])
+                   for x in _linhas_tabela(txt, "Geometry of structure", "Gabion slope")][::-1]
+    r["alfa"] = _v("Gabion slope", txt)
+    r["solos"] = [x[1] for x in _linhas_tabela(txt, "Basic soil parameters", "\nSoil parameters")]
+    r["terreno"] = txt[txt.find("\nTerrain profile"):txt.find("\nWater influence")].strip()
+    r["criterios"] = {"tombamento": _v("SFo", txt), "deslizamento": _v("SFs", txt), "base": _v("SFb", txt),
+                      "tela": _v("SFn", txt), "gamma_f": _v("γf", txt), "e_adm": _v("Allowable eccentricity :", txt)}
+    m = re.search(r"Allowable eccentricity :\s*([\d.,]+)", txt)
+    r["criterios"]["e_adm"] = _f(m.group(1)) if m else None
+    return r
+
+
+def conferir_entrada(c, r):
+    """O relatório tem de ser do caso (se o Copy data falhar, o GEO5 cola o perfil anterior)."""
+    if sorted(r["solos"]) != sorted(k["nome"] for k in c["camadas"]):
+        raise G.ErroGeo5(f"O Gabion recebeu outros solos: {r['solos']}")
+    if len(r["blocos"]) != len(c["blocos"]) or abs((r["alfa"] or 0) - c["inclinacao"]) > 0.0051:
+        raise G.ErroGeo5(f"O Gabion ficou com outro muro: {r['blocos']}, α = {r['alfa']}")
+    for (n, b, h, a, mat), q in zip(r["blocos"], c["blocos"]):
+        if max(abs(b - q["b"]), abs(h - q["h"]), abs(a - q["a"])) > 0.0051 or mat != c["materiais"][q["material"] - 1]["nome"]:
+            raise G.ErroGeo5(f"O bloco {n} do Gabion ficou diferente do caso: {(b, h, a, mat)}")

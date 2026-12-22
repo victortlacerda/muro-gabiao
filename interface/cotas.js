@@ -27,7 +27,7 @@
       cam.className = "cotas-camada";
       div.style.position = "relative";
       div.append(cam);
-    } else div.append(cam);                // continua por cima do SVG novo
+    }                                      // já fica depois do <svg>, por cima dele (reanexar tiraria o foco)
     const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), rd = div.getBoundingClientRect();
     const ex = r.width / vb.width, ey = r.height / vb.height;
     const vistas = new Set();

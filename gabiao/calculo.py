@@ -133,17 +133,16 @@ def _trechos_quebrado(c, topo, H, alfa):
         for i in range(n + 1):
             z = max(z0 + i * dz, H / 1e4)
             (a, s_z), (b, _) = s(z, 0.0), s(z, c["q"])
-            a, b = max(a, c["k_min"] * s_z, 0), max(b, 0)
-            vals.append((z0 + i * dz, a, max(a, b)))
+            vals.append((z0 + i * dz, *_componentes(a, b - a, s_z, cm["delta"] + alfa, c["k_min"])))
         for a, b in zip(vals, vals[1:]):
             out.append({"z0": a[0], "z1": b[0], "camada": cm["nome"], "delta": cm["delta"], "Ka": None, "Kac": None,
-                        "s0": a[1], "s1": b[1], "t0": a[2], "t1": b[2]})
+                        **_lados(a[1:], b[1:])})
         sv += cm["gamma"] * (z1 - z0)
     return out
 
 
 def empuxo(c, topo, pe):
-    """Empuxo ativo do solo e da sobrecarga no dorso de `topo` a `pe`, por trechos lineares exatos."""
+    """Empuxo ativo do solo e da sobrecarga no dorso de `topo` a `pe`, por trechos lineares."""
     H = topo[1] - pe[1]
     alfa = math.degrees(math.atan2(pe[0] - topo[0], H))
     if c["beta"] is None:
@@ -151,6 +150,23 @@ def empuxo(c, topo, pe):
     else:
         trechos = _trechos_formula(c, H, alfa)
     return _resultantes(c, topo, pe, H, alfa, trechos)
+
+
+def _componentes(sa, dq, sz, ang, k):
+    """Horizontal e vertical da tensão ativa sa do solo (σz = sz) e do acréscimo dq da sobrecarga, inclinados ang.
+    Como no GEO5: a pressão mínima k·σz vale para a componente horizontal do solo; a vertical fica a do Coulomb, e a
+    sobrecarga entra sempre inteira."""
+    ang = math.radians(ang)
+    sa, dq = max(sa, 0), max(dq, 0)
+    return max(sa * math.cos(ang), k * sz), sa * math.sin(ang), dq * math.cos(ang), dq * math.sin(ang)
+
+
+def _lados(a, b):
+    """Trecho: solo horizontal s, vertical sv; sobrecarga horizontal q, vertical qv; total horizontal t."""
+    out = {}
+    for lado, (h, v, qh, qv) in (("0", a), ("1", b)):
+        out.update({"s" + lado: h, "sv" + lado: v, "q" + lado: qh, "qv" + lado: qv, "t" + lado: h + qh})
+    return out
 
 
 def _trechos_formula(c, H, alfa):
@@ -162,51 +178,49 @@ def _trechos_formula(c, H, alfa):
         ka, kac = coef_ativo(cm["phi"], cm["delta"], c["beta"], alfa)
         s0, s1 = sv, sv + cm["gamma"] * (z1 - z0)
 
+        ang, dq = cm["delta"] + alfa, ka * c["q"]
+
         def solo(s):
             return ka * s - 2 * cm["c"] * kac
 
-        def total(s):
-            return ka * (s + c["q"]) - 2 * cm["c"] * kac
-
-        def smin(s):                       # pressão mínima k·σz (0 quando desligada)
-            return solo(s) - c["k_min"] * s
-        # pontos em que solo ou total deixam de ser tração
+        def smin(s):                       # onde a pressão mínima k·σz passa a mandar
+            return solo(s) * math.cos(math.radians(ang)) - c["k_min"] * s
         cortes = {z0, z1}
-        for f in (solo, total, smin):
+        for f in (solo, smin):
             a, b = f(s0), f(s1)
             if a * b < 0:
                 cortes.add(z0 + (z1 - z0) * a / (a - b))
         zs = sorted(cortes)
         for a, b in zip(zs, zs[1:]):
-            sa, sb = s0 + cm["gamma"] * (a - z0), s0 + cm["gamma"] * (b - z0)
+            sa, sb = (s0 + cm["gamma"] * (z - z0) for z in (a, b))
             trechos.append({"z0": a, "z1": b, "camada": cm["nome"], "delta": cm["delta"], "Ka": ka, "Kac": kac,
-                            "s0": max(solo(sa), c["k_min"] * sa, 0), "s1": max(solo(sb), c["k_min"] * sb, 0),
-                            "t0": max(total(sa), c["k_min"] * sa, 0), "t1": max(total(sb), c["k_min"] * sb, 0)})
+                            **_lados(*(_componentes(solo(x), dq, x, ang, c["k_min"]) for x in (sa, sb)))})
         sv = s1
     return trechos
 
 
 def _resultantes(c, topo, pe, H, alfa, trechos):
 
-    def forca(nome, p0, p1):
+    def forca(nome, h, v):
         Fh = Fv = Mh = Mv = 0.0
         for t in trechos:
-            a, b, L = p0(t), p1(t), t["z1"] - t["z0"]
-            P = (a + b) / 2 * L
-            if P <= 0:
-                continue
-            z = t["z0"] + L * (a + 2 * b) / (3 * (a + b))
-            x, y = topo[0] + (pe[0] - topo[0]) * z / H, topo[1] - z
-            ang = math.radians(t["delta"] + alfa)
-            fh, fv = P * math.cos(ang), P * math.sin(ang)
-            Fh, Fv, Mh, Mv = Fh + fh, Fv + fv, Mh + fh * y, Mv + fv * x
+            L = t["z1"] - t["z0"]
+            for comp in (h, v):
+                a, b = t[comp + "0"], t[comp + "1"]
+                P = (a + b) / 2 * L
+                if abs(P) < EPS:
+                    continue
+                z = t["z0"] + L * (a + 2 * b) / (3 * (a + b))
+                if comp == h:
+                    Fh, Mh = Fh + P, Mh + P * (topo[1] - z)
+                else:
+                    Fv, Mv = Fv + P, Mv + P * (topo[0] + (pe[0] - topo[0]) * z / H)
         if Fh < EPS:
             return None
         y = Mh / Fh
         x = Mv / Fv if abs(Fv) > 1e-6 else topo[0] + (pe[0] - topo[0]) * (topo[1] - y) / H
         return {"nome": nome, "Fh": Fh, "Fv": Fv, "x": x, "y": y}
-    fs = [forca("Empuxo ativo", lambda t: t["s0"], lambda t: t["s1"]),
-          forca("Sobrecarga", lambda t: t["t0"] - t["s0"], lambda t: t["t1"] - t["s1"])]
+    fs = [forca("Empuxo ativo", "s", "sv"), forca("Sobrecarga", "q", "qv")]
     return {"alfa": alfa, "H": H, "topo": topo, "pe": pe, "trechos": trechos, "forcas": [f for f in fs if f]}
 
 
