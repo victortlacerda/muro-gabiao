@@ -30,3 +30,7 @@ project` (solos, camadas, sobrecarga e a configuração Brasil). O resto é digi
 - Dois taludes com berma: iguais até 1% (muros medidos), menos quando o segundo talude só alcança o pé da seção calculada; aí a
   sobrecarga ficou até 7% e o empuxo do solo até 2% acima do GEO5, a favor da segurança.
 - Trecho de terreno mais íngreme que φ: no caso medido, o cálculo próprio ficou 8% acima do GEO5, a favor da segurança.
+- Talude, berma e talude com os dois taludes de mesma inclinação: num caso do Gravity Wall (φ 30°, δ 0, H 6 m, 1:2) o GEO5 não fez
+  a ligação por reta: 141,5 kN/m, contra 146,9 deste programa e 143,0 da envoltória. O programa mantém a ligação, a favor da segurança.
+- Terreno que desce logo atrás do muro com degraus atrás: conferido com a cunha de tentativa de Coulomb (24 casos, até 2%); a
+  terra sobre os degraus entra na altura, porque o dorso de cálculo sai da crista. Não comparado com o GEO5 nesse formato.
