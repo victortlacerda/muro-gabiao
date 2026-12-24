@@ -1,0 +1,123 @@
+"""Programa do PLAXIS sem o PLAXIS: geometria do modelo, contas próprias e o fluxo inteiro com um plxscripting falso."""
+import copy
+import json
+import math
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(RAIZ / "testes" / "fakes"), str(RAIZ)]
+os.environ["MURO_GABIAO_RESULTADOS"] = tempfile.mkdtemp(prefix="gabiao_teste_")
+os.environ["PLAXIS_PASSWORD"] = "teste"
+
+from shapely.geometry import LineString, Polygon  # noqa: E402
+from shapely.ops import unary_union  # noqa: E402
+
+from gabiao import calculo as K  # noqa: E402
+from gabiao.caso import ErroCaso  # noqa: E402
+from gabiao.plaxis import entrada as E, extrair as X, fluxo as F, modelo as M, verificar as V  # noqa: E402
+
+CASO = json.loads((RAIZ / "exemplos" / "exemplo_6m.json").read_text(encoding="utf-8"))
+TERRENOS = [{"terreno_tipo": "horizontal"}, {"terreno_tipo": "inclinado sem fim", "omega": 15}, {"terreno_tipo": "inclinado e horizontal", "omega": 25, "h_omega": 2},
+            {"terreno_tipo": "horizontal, inclinado e horizontal", "terreno_a": 2, "omega": 25, "h_omega": 2},
+            {"terreno_tipo": "dois taludes com berma", "omega": 25, "h_omega": 1.5, "berma_b": 2, "omega2": 20, "h_omega2": 1},
+            {"terreno_tipo": "descendo e horizontal", "omega": 15, "h_omega": 1}, {"terreno_tipo": "poligonal (pontos)", "terreno_pts": "2 1; 4 0,5; 8 2"}]
+MUROS = {"tras": [(3.5, 0), (2.5, 0), (1.5, 0), (1, 0)], "frente": [(3.5, 0), (2.5, 1), (1.5, 1), (1, .5)], "dois": [(3.5, 0), (2.5, .5), (1.5, .5), (1, .25)], "reto": [(2, 0)] * 4}
+
+
+def caso(**kw):
+    c = copy.deepcopy(CASO)
+    c.update(kw)
+    return c
+
+
+class Geometria(unittest.TestCase):
+    def test_cobre_o_dominio_sem_sobrepor(self):
+        for muro in MUROS.values():
+            for t in TERRENOS:
+                for alfa in (0, 6):
+                    for fr in E.FRENTE:
+                        c = E.normalizar(caso(blocos=[{"b": b, "h": 1, "a": a, "material": 1} for b, a in muro], terreno=t, inclinacao=alfa, plaxis={"frente": fr}))
+                        g = M.geometria(c)
+                        ps = [Polygon(r["pts"]) for r in g["regioes"]]
+                        u = unary_union(ps)
+                        onde = (muro, t["terreno_tipo"], alfa, fr)
+                        self.assertTrue(all(p.is_valid for p in ps), onde)
+                        self.assertLess(sum(p.area for p in ps) - u.area, 5e-3, onde)
+                        self.assertEqual(u.geom_type, "Polygon", onde)
+                        self.assertLess(sum(Polygon(i).area for i in u.interiors), 5e-3, onde)
+                        self.assertEqual({r["fase"] for r in g["regioes"]} | ({g["fase_carga"]} if g["cargas"] else set()), set(range(len(g["fases"]) + 1)), onde)
+                        # cada fase só apoia em terreno que já existe
+                        for f in range(1, len(g["fases"]) + 1):
+                            novo = [Polygon(r["pts"]) for r in g["regioes"] if r["fase"] <= f]
+                            self.assertEqual(unary_union(novo).buffer(1e-3).geom_type, "Polygon", onde)
+                        # contatos: cobrem todas as costas, a base e as juntas
+                        costas = sum(math.dist(q["a"], q["b"]) for q in g["contatos"] if q["tipo"] == "costas")
+                        bl = K.geometria(c)
+                        linha = [p for b in bl for p in (b["pts"][1], b["pts"][2])]
+                        self.assertAlmostEqual(costas, LineString(linha).length, delta=0.01, msg=str(onde))
+
+    def test_uma_fase_so(self):
+        g = M.geometria(E.normalizar(caso(plaxis={"fases": E.FASES[1]})))
+        self.assertEqual(g["fases"], ["muro e reaterro", "sobrecarga"])
+
+
+class Contas(unittest.TestCase):
+    def test_coesao_da_tela_confere_com_o_artigo(self):
+        """Grodecki (2025): φ = 40°, εa = 0,07, ft = 20 kN/m, d = 0,5 m → cr = 50 kPa."""
+        c = caso(materiais=[{"nome": "G", "gamma": 22, "phi": 40, "c": 0, "Rt": 20, "v": 0.5, "Rs": 20}])
+        self.assertAlmostEqual(E.normalizar(c)["gabioes"][0]["cr"], 50, delta=1)
+
+    def test_entradas(self):
+        c = caso()
+        c["camadas"][0]["delta"] = 0
+        with self.assertRaises(ErroCaso):
+            E.normalizar(c)
+        with self.assertRaises(ErroCaso):
+            E.normalizar(caso(plaxis={"E_gabiao": ""}))
+        n = E.normalizar(caso())
+        self.assertAlmostEqual(n["camadas"][0]["Rinter"], math.tan(math.radians(20)) / math.tan(math.radians(30)))
+        self.assertEqual([m["psi"] for m in n["camadas"]], [0, 2])
+
+    def test_integral_e_media_dos_nos_repetidos(self):
+        p = X.perfil_contato([(0, 0, -100, 5), (1, 0, -80, 5), (1, 0, -60, 5), (2, 0, -40, 5), (1, 1, -999, 0)], (0, 0), (2, 0))
+        self.assertEqual([q[1] for q in p], [100, 70, 40])
+        N, T, m = V.integrar(p)
+        self.assertAlmostEqual(N, 140)
+        self.assertAlmostEqual(T, 10)
+        self.assertAlmostEqual(m, 120)                   # ∫(100 − 30s)·s ds de 0 a 2
+
+    def test_empuxo_nas_costas_aponta_para_a_frente_e_para_baixo(self):
+        c = E.normalizar(caso(inclinacao=0))
+        g = M.geometria(c)
+        ct = {str(i): [(0, 10, 0), (math.dist(q["a"], q["b"]), 10, 0)] for i, q in enumerate(g["contatos"]) if q["tipo"] == "costas"}
+        Fh, Fv = V._costas(g, ct, 1)
+        self.assertAlmostEqual(Fh, 60, places=2)         # 10 kPa × 6 m
+        self.assertAlmostEqual(Fv, 25, places=2)         # 10 kPa × (3,5 − 1,0) m de degraus
+
+
+class Fluxo(unittest.TestCase):
+    def test_de_ponta_a_ponta(self):
+        for extra in ({}, {"terreno": TERRENOS[4], "R": None}, {"plaxis": {"modelo_gabiao": "Linear Elastic", "frente": "incluir", "u_adm": 0.01}}):
+            r = F.executar(caso(**extra), con={"python": "nenhuma"}, log=lambda s: None)
+            self.assertEqual(r["lido"]["faltou"], [])
+            b = r["v"]["base"]
+            self.assertAlmostEqual(b["N"], 60 * 3.5, delta=0.1)
+            self.assertAlmostEqual(b["e"], 3.5 / 2 - (100 / 2 - 80 / 3) / 60 * 3.5, delta=1e-3)
+            self.assertAlmostEqual(b["H"], 15 * 3.5, delta=0.1)                    # sinal acertado pelo empuxo nas costas
+            self.assertTrue(r["v"]["patamar"])
+            t = Path(r["html"]).read_text(encoding="utf-8")
+            for proibido in ("GEO5", "Slide", "None", "nan"):
+                self.assertNotIn(proibido, t)
+            self.assertEqual(r["v"]["ok"], "u_adm" not in extra.get("plaxis", {}) and all(s is not False for *_, s in V.quadro(E.normalizar(caso(**extra)), r["v"])))
+
+    def test_sem_plaxis(self):
+        r = F.executar(caso(), com_plaxis=False, log=lambda s: None)
+        self.assertIn("não foi calculado", Path(r["html"]).read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

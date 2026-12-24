@@ -171,7 +171,7 @@ $("vista").onpointermove = (e) => { if (!arr) return;
 $("vista").onpointerup = $("vista").onpointercancel = () => { arr = null; };
 $("vista").ondblclick = () => { vista = { yaw: -38, pitch: 24 }; girar(); };
 
-(async () => {
+async function iniciar() {
   $("terreno").innerHTML = Object.values(Terrenos.TIPOS).map((t) => `<option>${t}</option>`).join("");
   $("terreno").addEventListener("change", () => { caso.terreno.terreno_tipo = $("terreno").value; camposTerreno(); mudou(); });
   Terrenos.seletor($("terreno"));
@@ -180,4 +180,5 @@ $("vista").ondblclick = () => { vista = { yaw: -38, pitch: 24 }; girar(); };
   $("exemplos").onchange = () => preencher(ex[$("exemplos").value].caso);
   preencher(ex[0].caso);
   if ((await api("/api/estado")).rodando) { rodando = true; $("log").hidden = false; acompanhar(); }
-})();
+}
+if (!document.getElementById("camposPlaxis")) iniciar();      // o programa do PLAXIS começa em plaxis.js

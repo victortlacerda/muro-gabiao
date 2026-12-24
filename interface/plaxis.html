@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Muro de gabião · PLAXIS 2D</title><link rel="stylesheet" href="estilo.css"></head>
+<body>
+<header><h1>Muro de gabião · PLAXIS 2D</h1><p>Construção em etapas, FS (ΣMsf), deslocamentos e memória de cálculo</p></header>
+<main>
+<div id="esquerda">
+<section><h2>Projeto</h2>
+<label>Exemplos <select id="exemplos"></select></label>
+<button id="salvar">Salvar caso</button> <button id="abrir">Abrir caso</button><input type="file" id="arquivo" accept=".json" hidden><br>
+<label>Nome do caso <input class="t" data-c="nome"></label><label>Obra <input class="t" data-c="obra"></label></section>
+
+<section><h2>Muro <small>Structures: um Soil polygon por bloco</small></h2>
+<p class="dica">Escolha a forma e as medidas para montar os blocos, ou edite a tabela livremente.</p>
+<div class="muros" id="muros"></div>
+<div id="gerador"><label>Altura do muro (m) <input class="n" inputmode="decimal" id="gH"></label><label>Altura de cada bloco h (m) <input class="n" inputmode="decimal" id="gh"></label>
+<label>Largura da base (m) <input class="n" inputmode="decimal" id="gB"></label><label>Largura do topo (m) <input class="n" inputmode="decimal" id="gT"></label>
+<button id="montar">Montar blocos</button></div><p class="erro" id="erroMuro"></p>
+<label>Inclinação α do muro para dentro do terreno (°) <input class="n" inputmode="decimal" data-c="inclinacao" id="f_inclinacao"></label>
+<div class="rolar"><table id="blocos"></table></div><button id="maisBloco">+ bloco no topo</button>
+<p class="dica">O bloco 1 é o de baixo. Recuo a: distância da frente do bloco em relação à frente do bloco de baixo.</p></section>
+
+<section><h2>Material dos gabiões <small>Material sets</small></h2><div class="rolar"><table id="materiais"></table></div><button id="maisMaterial">+ material</button>
+<p class="dica">γ (γunsat), φ (φ') e c (c'ref) do enchimento. Rt: resistência à tração da tela, que no modelo vira coesão do bloco. v: distância entre as
+divisórias da caixa. Rs: resistência da união das caixas. Rs e Rt também são verificados junta por junta, com as forças lidas no PLAXIS.</p></section>
+
+<section><h2>Solo <small>Material sets, Mohr-Coulomb, Drained</small></h2><div class="rolar"><table id="camadas"></table></div><button id="maisCamada">+ camada</button>
+<p class="dica">Espessuras a partir do topo do muro; a última camada vai até o fundo. δ: atrito entre o solo e o dorso do muro (0 &lt; δ ≤ φ'), que define Rinter = tan δ / tan φ'.
+ψ (Dilatancy angle) em branco: máx(φ' − 30°; 0).</p></section>
+
+<section><h2>Terreno e sobrecarga <small>Soil polygons e Line load</small></h2><select id="terreno" data-t="terreno_tipo"></select><div id="camposTerreno"></div>
+<label>Sobrecarga q no terreno (kPa) <input class="n" inputmode="decimal" data-c="q" id="f_q"></label>
+<label>Terra na frente, acima da base (m) <input class="n" inputmode="decimal" data-c="D_frente" id="f_D_frente"></label>
+<p class="dica">A terra na frente só entra no modelo se você escolher incluir, na seção PLAXIS. Muro drenado, sem pressão de água.</p></section>
+
+<section><h2>Fundação <small>Interface da base</small></h2>
+<label>Contato base-solo <select id="contato"><option value="solo">φ' e c' do solo da base</option><option value="informado">informar</option></select></label>
+<span id="camposContato"><label>Atrito ψ (°) <input class="n" inputmode="decimal" id="psi"></label><label>Adesão a (kPa) <input class="n" inputmode="decimal" id="ades"></label></span><br>
+<label>Capacidade de carga R do solo de fundação (kPa) <input class="n" inputmode="decimal" data-c="R" id="f_R"></label>
+<p class="aviso">Informe a capacidade de carga <b>última</b>, não a admissível: a verificação já divide R pelo fator de segurança. Em branco, a verificação não é feita; a ruptura da fundação continua incluída no ΣMsf.</p></section>
+
+<section><h2>PLAXIS <small>modelo e cálculo</small></h2><div id="camposPlaxis"></div></section>
+
+<section><h2>Critérios das verificações <small>com as forças lidas no PLAXIS</small></h2>
+<label>FS deslizamento <input class="n" inputmode="decimal" data-fs="deslizamento"></label><label>FS da tensão na base <input class="n" inputmode="decimal" data-fs="base"></label>
+<label>FS da tela e da união <input class="n" inputmode="decimal" data-fs="tela"></label><label>Excentricidade admissível e/d <input class="n" inputmode="decimal" data-c="e_adm" id="f_e_adm"></label>
+<label>Redutor do contato μ <input class="n" inputmode="decimal" data-c="mu" id="f_mu"></label><label>Redutor do atrito entre blocos γf <input class="n" inputmode="decimal" data-c="gamma_f" id="f_gamma_f"></label>
+<p class="dica">μ divide a resistência ao deslizamento; γf divide o atrito da junta na conta da união dos blocos.</p>
+<label>FS tombamento (só no cálculo analítico) <input class="n" inputmode="decimal" data-fs="tombamento"></label><label>Empuxo mínimo k·σ'v (só no cálculo analítico) <input class="n" inputmode="decimal" data-c="k_min" id="f_k_min"></label></section>
+</div>
+<div id="direita">
+<section><h2>Desenho com cotas <small>as medidas em verde são editáveis</small></h2><div id="croqui"></div></section>
+<section><h2>Vista 3D <small>arraste para girar; duplo clique volta</small></h2><div id="vista"></div></section>
+<section><h2>Modelo que vai para o PLAXIS</h2><p id="msg" class="erro"></p><div id="modelo"></div>
+<h3>Valores calculados</h3><div id="calculados"></div></section>
+<section><h2>Calcular no PLAXIS</h2>
+<label>Porta <input class="n" inputmode="numeric" id="con_porta"></label><label>Senha do servidor de scripts <input class="t" type="password" id="con_senha" autocomplete="off"></label><br>
+<label>Executável do PLAXIS 2D Input <input class="t largo" id="con_exe"></label><label>Pasta site-packages do Python do PLAXIS <input class="t largo" id="con_python"></label><br>
+<button id="abrirPlaxis">Abrir o PLAXIS</button>
+<p class="aviso">O programa usa o PLAXIS aberto nessa porta e começa um projeto novo nele. Salve antes o projeto que estiver aberto. A senha não é gravada.</p>
+<button id="rodar" class="principal">Calcular no PLAXIS e gerar memória</button> <button id="soMemoria">Só a memória, sem o PLAXIS</button>
+<pre id="log" hidden></pre><div id="saida"></div></section>
+<section><h2>Cálculo analítico de apoio <small>Coulomb; só para comparar</small></h2><div id="quadro"></div></section>
+<section><h2>Seção e forças na base <small>cálculo analítico</small></h2><div id="secao"></div></section>
+<section><h2>Tensões ativas no dorso <small>cálculo analítico</small></h2><div id="diagrama"></div></section>
+</div>
+</main>
+<script src="terrenos.js"></script><script src="cotas.js"></script><script src="app.js"></script><script src="plaxis.js"></script>
+</body></html>
