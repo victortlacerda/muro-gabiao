@@ -222,8 +222,8 @@ class Montador:
             ant = f
         f = self._fase(ant, f"F{len(geo['fases']) + 1:02d} Safety", p["passos_safety"], True)
         definir(log, f, "DeformCalcType", "Safety")
-        opcional(log, "MaxStepsStored", lambda: f.setproperties("MaxStepsStored", p["passos_safety"]),
-                 lambda: setattr(f, "MaxStepsStored", p["passos_safety"]))
+        n = min(p["passos_safety"], 100)                 # passos guardados para a curva do ΣMsf; mais que isso só ocupa disco
+        opcional(log, "MaxStepsStored", lambda: f.setproperties("MaxStepsStored", n), lambda: setattr(f, "MaxStepsStored", n))
 
     def _fase(self, anterior, ident, passos, zerar):
         f, log = self.g_i.phase(anterior), self.log

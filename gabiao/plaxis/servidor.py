@@ -38,7 +38,7 @@ def calcular(bruto):
     svg, cotas = desenho.croqui(c)
     b = desenho.br
     calc = [[f"c'ref de {g['nome']}", b(g["c_ref"]) + " kPa",
-             "valor informado" if g["informada"] else f"c + (Δσ3/2)·tan(45° + φ/2), com Δσ3 = {b(g['ds3'])} kPa vindo de Rt = {b(m['Rt'])} kN/m, εa e d = {b(g['d'])} m"]
+             "valor informado" if g["informada"] else f"c + (Δσ3/2)·tan(45° + φ/2), com Δσ3 = {b(g['ds3'])} kPa vindo de Rt = {b(m["Rt"])} kN/m, εa = {b(g["ea"])} e d = {b(g['d'])} m"]
             for g, m in zip(c["gabioes"], c["materiais"])] if c["plaxis"]["modelo_gabiao"] == "Mohr-Coulomb" else []
     for m in c["camadas"]:
         calc.append([f"Rinter de {m['nome']}", b(m["Rinter"], 3), f"tan δ / tan φ' = tan {b(m['delta'], 1)}° / tan {b(m['phi'], 1)}°"])

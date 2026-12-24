@@ -17,3 +17,18 @@ Não incluído: água atrás do muro, malha estendida (Mesh extension), resistê
 
 Uso sem a interface: `python programa_geo5.py --caso exemplos/exemplo_6m.json --so-calculo`.
 Testes: `python testes/teste_calculo.py`. Dependências: `pip install -r requirements.txt`.
+
+## Programa do PLAXIS 2D
+
+Dê dois cliques em `PROGRAMA_PLAXIS.bat` (http://127.0.0.1:8797). É independente do programa acima: usa a mesma forma de muro,
+os mesmos terrenos e os mesmos arquivos de caso, com os campos do PLAXIS a mais. Digite a senha do servidor de scripts, clique em
+"Abrir o PLAXIS" e depois em "Calcular no PLAXIS e gerar memória". O programa começa um projeto novo no PLAXIS aberto.
+
+* Modelo em etapas: terreno da base (Gravity loading), blocos com o reaterro, talude, sobrecarga e Safety, com Interface na base,
+  nas juntas e nas costas.
+* Resultados: ΣMsf, deslocamento da face, e as verificações de base, juntas, telas e união com as forças lidas nas Interfaces.
+* Não incluído: corte provisório no terreno natural, água, sismo; o tombamento não tem FS próprio (excentricidade e ΣMsf).
+
+Sem a interface: `python programa_plaxis.py --caso exemplos/exemplo_6m.json` (`--so-calculo` não usa o PLAXIS).
+Testes sem o PLAXIS: `python testes/teste_plaxis.py`. No PLAXIS real: `python testes/reais/plaxis_real.py`.
+Mapa do código e regras: `PLAXIS.md`.
