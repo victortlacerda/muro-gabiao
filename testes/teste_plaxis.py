@@ -122,6 +122,7 @@ class Fluxo(unittest.TestCase):
         for extra in ({}, {"terreno": TERRENOS[4], "R": None}, {"plaxis": {"modelo_gabiao": "Linear Elastic", "frente": "incluir", "u_adm": 0.01}}):
             r = F.executar(caso(**extra), con={"python": "nenhuma"}, log=lambda s: None)
             self.assertEqual(r["lido"]["faltou"], [])
+            self.assertTrue([f["fase"] for f in r["info"]["fases"] if f["sem_arco"]][0].endswith(" sobrecarga"))
             b = r["v"]["base"]
             self.assertAlmostEqual(b["N"], 60 * 3.5, delta=0.1)
             self.assertAlmostEqual(b["e"], 3.5 / 2 - (100 / 2 - 80 / 3) / 60 * 3.5, delta=1e-3)

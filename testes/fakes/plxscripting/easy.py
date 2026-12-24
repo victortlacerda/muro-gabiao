@@ -72,7 +72,10 @@ class Entrada:
         assert all("Material" in s.__dict__ for s in self.Soils + self.Interfaces)
         assert {n for v in self.ativos.values() for n in v} == {o.Name for o in self.Soils + self.Interfaces + self.LineLoads}, "algo nunca foi ativado"
         for f in self.Phases:
-            f.CalculationResult = 1
+            f.CalculationResult, f.LogInfo = 1, "0"
+            if "sobrecarga" in f.Identification and getattr(f.Deform, "ArcLengthControl", "Auto") != "Off":
+                f.CalculationResult, f.LogInfo = 2, "103"  # como no PLAXIS real: o avanço automático da carga falha
+                break
         assert self.Phases[-1].DeformCalcType == "Safety"
         self.Phases[-1].Reached.SumMsf = 1.62
 

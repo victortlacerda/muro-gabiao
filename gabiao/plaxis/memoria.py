@@ -103,8 +103,11 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
     d.p("<b>6. Staged construction.</b> A Initial phase usa Gravity loading, só com o terreno abaixo da base. Os deslocamentos são zerados em F01.")
     linhas = [["Initial phase", "terreno de fundação", "Gravity loading"]] + [[f"F{k:02d}", esc(n), "Plastic"] for k, n in enumerate(geo["fases"], 1)] + [[f"F{len(geo['fases']) + 1:02d}", "redução de c e φ, com deslocamentos zerados", "Safety"]]
     if info:
-        linhas = [ln + ["calculada" if f["ok"] else "não terminou"] for ln, f in zip(linhas, info["fases"])]
+        linhas = [ln + [("calculada, Arc-length control desligado" if f.get("sem_arco") else "calculada") if f["ok"] else "não terminou"] for ln, f in zip(linhas, info["fases"])]
     d.tab("Fases", ["Fase", "O que é ativado", "Calculation type"] + (["Situação"] if info else []), linhas)
+    if info and any(f.get("sem_arco") for f in info["fases"]):
+        d.p("Nas fases marcadas, o PLAXIS parou com a mensagem “Load advancement procedure fails, try manual control”: o avanço automático da carga falhou, sem ruptura do solo. "
+            "Como indica o Reference Manual 2D (item 7.8.2), a fase foi recalculada com o Arc-length control desligado e chegou ao carregamento completo.")
     # ---------------------------------------------------------------- resultados
     if v:
         fonte = "PLAXIS 2D"

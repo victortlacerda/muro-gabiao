@@ -25,7 +25,8 @@ def main():
     dest.mkdir(parents=True, exist_ok=True)
     os.environ["MURO_GABIAO_RESULTADOS"] = str(dest)
     trava = dest.parent / "PLAXIS_EM_USO.lock"
-    with open(trava, "x", encoding="utf-8") as fh:
+    minha = trava.exists() and trava.read_text(encoding="utf-8").startswith("muro-gabiao")   # rodada anterior interrompida
+    with open(trava, "w" if minha else "x", encoding="utf-8") as fh:
         fh.write(f"muro-gabiao {time.strftime('%d/%m/%Y %H:%M:%S')}")
     proc = None
     try:
