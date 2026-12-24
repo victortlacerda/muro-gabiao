@@ -58,6 +58,14 @@ def _desl(s, phi, coes, c):
     return K._razao(max((s["N"] * math.tan(math.radians(phi)) + coes * util) / c["mu"], 0), s["H"], c["FS"]["deslizamento"])
 
 
+def ruptura_local(curva):
+    """Na ruptura do muro o topo continua andando no patamar; se ele quase para na segunda metade dos passos, a ruptura é em outro lugar."""
+    if len(curva) < 8:
+        return None
+    meio, fim = curva[len(curva) // 2][0], curva[-1][0]
+    return abs(fim - meio) < 0.05 * max(abs(meio), K.EPS)
+
+
 def verificar(c, info, lido):
     p, geo, ct = c["plaxis"], info["geo"], lido["contatos"]
     H = geo["H"]
@@ -97,6 +105,10 @@ def verificar(c, info, lido):
     else:
         out["patamar"] = None
         out["avisos"].append("A curva do ΣMsf não foi lida: confira no PLAXIS se o valor chegou a um patamar.")
+    out["local"] = ruptura_local(cv) if out["patamar"] else None
+    if out["local"]:
+        out["avisos"].append("No patamar do ΣMsf o topo do muro parou de andar: o que rompeu foi um pedaço de solo longe do muro, em geral a borda de um talude ou da "
+                             "sobrecarga. O ΣMsf mostrado é o dessa ruptura; o do muro é maior. Confira na figura do mecanismo.")
     if lido["faltou"]:
         out["avisos"].append("Resultados que o programa não conseguiu ler no Output: " + "; ".join(lido["faltou"]) + ".")
     sit = [s for *_, s in quadro(c, out)]

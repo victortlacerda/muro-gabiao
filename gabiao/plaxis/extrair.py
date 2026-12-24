@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import os
 import time
+from pathlib import Path
 
 from .api import conectar, nome_de, opcional, tentar, valor
 
@@ -72,24 +73,28 @@ class Leitor:
         return itens
 
 
-def curva_msf(leitor, fase, ponto, limite_s=90):
-    """ΣMsf × deslocamento total do topo do muro, nos passos guardados."""
-    g, log, out = leitor.g, leitor.log, []
-    passos, t0, falhas = list(fase.Steps), time.time(), 0
+def guardados(passos, pasta):
+    """O PLAXIS lista todos os passos, mas só guarda alguns (arquivos data.NNN do projeto); nos outros a leitura falha."""
+    tem = {int(q.suffix[1:]) for d in Path(pasta).glob("*.p2dxdat") for q in d.glob("data.*") if q.suffix[1:].isdigit()}
+    return [s for s in passos if int(nome_de(s).rsplit("_", 1)[1]) in tem] if tem else passos
 
-    def ler(st):
-        u = opcional(log, "u do passo", lambda: float(g.getsingleresult(st, leitor.R.Soil.Utot, ponto)))
-        m = opcional(log, "ΣMsf do passo", lambda: float(valor(st.Reached.SumMsf)), lambda: float(valor(st.Info.SumMsf))) if u is not None else None
-        if m is not None:
-            out.append((abs(u) * 1000, m))
-        return m is not None
-    for st in passos:
-        if falhas >= 5 or time.time() - t0 > limite_s:
+
+def curva_msf(leitor, fase, ponto, pasta, limite_s=90):
+    """[(deslocamento total do topo em mm, ΣMsf)] por passo guardado. O fim da curva é lido primeiro: mostra se há patamar."""
+    g, log, out = leitor.g, leitor.log, []
+    passos = guardados(list(fase.Steps), pasta)
+    t0, falhas, n = time.time(), 0, max(len(passos) - 6, 0)
+    for i in [*range(len(passos) - 1, n - 1, -1), *range(0, n, 3), *range(1, n, 3), *range(2, n, 3)]:
+        if falhas > 4 or time.time() - t0 > limite_s:
+            log.append(f"curva ΣMsf interrompida com {len(out)} de {len(passos)} passos")
             break
-        falhas = 0 if ler(st) else falhas + 1
-    if passos and falhas == 0 and time.time() - t0 > limite_s:
-        ler(passos[-1])
-    return out
+        try:
+            u = float(g.getsingleresult(passos[i], leitor.R.Soil.Utot, ponto))
+            out.append((i, abs(u) * 1000, float(valor(tentar(log, "ΣMsf do passo", lambda: passos[i].Reached.SumMsf, lambda: passos[i].Info.SumMsf)))))
+            falhas = 0
+        except Exception:  # noqa: BLE001 - passo não guardado
+            falhas += 1
+    return [q[1:] for q in sorted(out)]
 
 
 def extrair(s_i, g_i, info, senha, pasta, avisar=print):
@@ -142,7 +147,7 @@ def extrair(s_i, g_i, info, senha, pasta, avisar=print):
             out["contatos"][str(i)] = r
     topo = geo["blocos"][-1]
     centro = (sum(p[0] for p in topo) / 4, sum(p[1] for p in topo) / 4)
-    out["curva"] = tenta("curva ΣMsf", lambda: curva_msf(ler, fases[seguranca], centro)) or []
+    out["curva"] = tenta("curva ΣMsf", lambda: curva_msf(ler, fases[seguranca], centro, pasta)) or []
     out["prints"] = tenta("imagens do Output", lambda: imagens(ler, fases, nomes, pasta, log)) or []
     out["log_api"] = log
     return out

@@ -16,7 +16,7 @@ sys.path.insert(0, str(RAIZ))
 
 
 def abertos():
-    s = subprocess.run(["tasklist", "/fi", "imagename eq Plaxis2D*", "/fo", "csv", "/nh"], capture_output=True, text=True).stdout
+    s = subprocess.run(["tasklist", "/fi", "imagename eq Plaxis2D*", "/fo", "csv", "/nh"], capture_output=True, text=True, errors="replace").stdout
     return [ln.split('","')[1] for ln in s.splitlines() if ln.startswith('"Plaxis')]
 
 

@@ -50,6 +50,10 @@ class Geometria(unittest.TestCase):
                         self.assertEqual(u.geom_type, "Polygon", onde)
                         self.assertLess(sum(Polygon(i).area for i in u.interiors), 5e-3, onde)
                         self.assertEqual({r["fase"] for r in g["regioes"]} | ({g["fase_carga"]} if g["cargas"] else set()), set(range(len(g["fases"]) + 1)), onde)
+                        # a sobrecarga cobre a superfície toda e cada trecho é uma aresta do solo
+                        self.assertAlmostEqual(sum(b[0] - a[0] for a, b in g["cargas"]), g["terreno"][-1][0] - g["terreno"][0][0], delta=2e-3, msg=str(onde))
+                        arestas = {frozenset(e) for r in g["regioes"] for e in zip(r["pts"], r["pts"][1:] + r["pts"][:1])}
+                        self.assertTrue(all(frozenset(q) in arestas for q in g["cargas"]), onde)
                         # cada fase só apoia em terreno que já existe
                         for f in range(1, len(g["fases"]) + 1):
                             novo = [Polygon(r["pts"]) for r in g["regioes"] if r["fase"] <= f]
@@ -89,6 +93,10 @@ class Contas(unittest.TestCase):
         self.assertAlmostEqual(N, 140)
         self.assertAlmostEqual(T, 10)
         self.assertAlmostEqual(m, 120)                   # ∫(100 − 30s)·s ds de 0 a 2
+
+    def test_ruptura_local(self):
+        self.assertTrue(V.ruptura_local([(min(k, 5), 1.5) for k in range(20)]))
+        self.assertFalse(V.ruptura_local([(k, 1.5) for k in range(20)]))
 
     def test_empuxo_nas_costas_aponta_para_a_frente_e_para_baixo(self):
         c = E.normalizar(caso(inclinacao=0))

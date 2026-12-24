@@ -11,7 +11,7 @@ import math
 import os
 import time
 
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 from .. import calculo as K
@@ -35,6 +35,15 @@ def _pts(q):
     if len(pts) > 1 and math.dist(pts[0], pts[-1]) <= 1e-3:
         pts.pop()
     return pts
+
+
+def _cargas(regioes, ter):
+    """Trechos da sobrecarga entre vértices seguidos do solo na superfície: usa os pontos já arredondados dos polígonos, porque
+    uma Line load fora da malha por décimos de milímetro é ignorada pelo PLAXIS sem aviso."""
+    sup = LineString(ter)
+    vs = {p for r in regioes for p in r["pts"] if sup.distance(Point(p)) < 1e-3}
+    vs = sorted(vs, key=lambda p: sup.project(Point(p)))
+    return [(a, b) for a, b in zip(vs, vs[1:]) if b[0] - a[0] > 1e-3]
 
 
 def geometria(c):
@@ -110,7 +119,7 @@ def geometria(c):
     cargas = []
     if c["q"]:
         fases.append("sobrecarga")
-        cargas = [(a, b) for a, b in zip(ter, ter[1:]) if b[0] - a[0] > 1e-3]
+        cargas = _cargas(regioes, ter)
     return {"contorno": [round(v, 4) for v in (xmin, ymin, xmax, ymax)], "H": H, "terreno": ter, "regioes": regioes,
             "contatos": cont, "cargas": cargas, "fases": fases, "fase_carga": len(fases) if cargas else None,
             "blocos": [[list(q) for q in b["pts"]] for b in g], "fundo": [(xmin, 0), (0, 0), pe, (xmax, pe[1])], "tem_frente": tem_frente}
@@ -222,6 +231,8 @@ class Montador:
             ant = f
         f = self._fase(ant, f"F{len(geo['fases']) + 1:02d} Safety", p["passos_safety"], True)
         definir(log, f, "DeformCalcType", "Safety")
+        definir(log, f.Deform, "UseDefaultIterationParams", False)
+        definir(log, f.Deform, "MaxSteps", p["passos_safety"])      # de novo: trocar para Safety devolve Max steps a 100
         n = min(p["passos_safety"], 100)                 # passos guardados para a curva do ΣMsf; mais que isso só ocupa disco
         opcional(log, "MaxStepsStored", lambda: f.setproperties("MaxStepsStored", n), lambda: setattr(f, "MaxStepsStored", n))
 
