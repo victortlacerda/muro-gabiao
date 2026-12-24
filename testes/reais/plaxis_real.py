@@ -43,6 +43,11 @@ def main():
                 erro = e
         else:
             raise SystemExit(f"O PLAXIS não respondeu: {erro}")
+        for rot, se in (("certa", con["senha"]), ("errada", "errada")):   # ainda sem projeto aberto
+            try:
+                print("senha", rot, fluxo.conectar(con["porta"], se)[0].connection.request_tokenizer(["point 0 0"]), flush=True)
+            except Exception as e:  # noqa: BLE001
+                print("senha", rot, "->", type(e).__name__, e, flush=True)
         for nome in sys.argv[2:]:
             arq = Path(nome) if nome.endswith(".json") else RAIZ / "exemplos" / f"{nome}.json"
             bruto, t0 = json.loads(arq.read_text(encoding="utf-8")), time.time()

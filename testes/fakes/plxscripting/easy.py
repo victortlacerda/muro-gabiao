@@ -1,5 +1,6 @@
 """plxscripting falso: aceita os comandos usados em gabiao/plaxis e devolve resultados inventados, só para testar o fluxo.
 As tensões nas Interfaces são lineares e conhecidas: base e juntas com σ'n = 100 a 20 kPa e τ = −15 kPa; costas com 10 kPa."""
+import math
 from pathlib import Path
 
 LOG = []
@@ -83,6 +84,9 @@ G = Entrada()
 
 
 class Servidor:
+    is_2d = True
+    connection = Obj("connection", request_tokenizer=lambda c: {})
+
     def new(self): G.reset()
 
 
@@ -120,8 +124,19 @@ class Saida:
             o, mat = a[0], next(i for i in G.Interfaces if i.Name == a[0].base).Material.Identification
             s = [k / 4 for k in range(5)]
             costas = mat.startswith("IC")
+            # posição de cada nó no contato inteiro, que pode estar dividido em várias Interfaces alinhadas seguidas
+            todas, k = G.Interfaces, next(j for j, i in enumerate(G.Interfaces) if i.Name == o.base)
+            dire = lambda i: (math.atan2(i.b[1] - i.a[1], i.b[0] - i.a[0]), i.Material.Identification)
+            vizinha = lambda p, q: p.b == q.a and dire(p)[1] == dire(q)[1] and abs(dire(p)[0] - dire(q)[0]) < 0.01
+            i0 = i1 = k
+            while i0 and vizinha(todas[i0 - 1], todas[i0]):
+                i0 -= 1
+            while i1 + 1 < len(todas) and vizinha(todas[i1], todas[i1 + 1]):
+                i1 += 1
+            A, L = todas[i0].a, math.dist(todas[i0].a, todas[i1].b)
+            ao_longo = [(math.dist(A, o.a) + math.dist(o.a, o.b) * q) / L for q in s]
             return {"X": [o.a[0] + (o.b[0] - o.a[0]) * k for k in s], "Y": [o.a[1] + (o.b[1] - o.a[1]) * k for k in s],
-                    "InterfaceEffectiveNormalStress": [-10.0] * 5 if costas else [-(100 - 80 * k) for k in s],
+                    "InterfaceEffectiveNormalStress": [-10.0] * 5 if costas else [-(100 - 80 * k) for k in ao_longo],
                     "InterfaceShearStress": [0.0] * 5 if costas else [-15.0] * 5}[t]
         blocos = [s for s in G.Soils if s.Material.Identification.startswith("G")]
         pts = [(b.pts[0][0] + (b.pts[3][0] - b.pts[0][0]) * k / 4, b.pts[0][1] + (b.pts[3][1] - b.pts[0][1]) * k / 4) for b in blocos for k in range(5)]

@@ -31,11 +31,14 @@ def _ligar(con):
     senha = ler_senha(con.get("senha"))
     try:
         s, g = conectar(porta, senha)
-        g.Phases                                         # força uma resposta do servidor  # noqa: B018
+        s.connection.request_tokenizer(["point 0 0"])    # confere a senha; g.Phases daria erro sem projeto aberto
+        ok = s.is_2d
     except ImportError:
         raise ErroPlaxis("Falta a biblioteca plxscripting: confira a pasta do Python do PLAXIS.") from None
     except Exception as e:  # noqa: BLE001
         raise ErroPlaxis(f"O PLAXIS não respondeu na porta {porta} ({type(e).__name__}). Abra o PLAXIS por este programa e confira a senha.") from e
+    if not ok:
+        raise ErroPlaxis(f"O programa na porta {porta} não é o PLAXIS 2D.")
     return s, g, senha
 
 

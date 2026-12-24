@@ -13,7 +13,7 @@ sys.path[:0] = [str(RAIZ / "testes" / "fakes"), str(RAIZ)]
 os.environ["MURO_GABIAO_RESULTADOS"] = tempfile.mkdtemp(prefix="gabiao_teste_")
 os.environ["PLAXIS_PASSWORD"] = "teste"
 
-from shapely.geometry import LineString, Polygon  # noqa: E402
+from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from shapely.ops import unary_union  # noqa: E402
 
 from gabiao import calculo as K  # noqa: E402
@@ -54,6 +54,16 @@ class Geometria(unittest.TestCase):
                         self.assertAlmostEqual(sum(b[0] - a[0] for a, b in g["cargas"]), g["terreno"][-1][0] - g["terreno"][0][0], delta=2e-3, msg=str(onde))
                         arestas = {frozenset(e) for r in g["regioes"] for e in zip(r["pts"], r["pts"][1:] + r["pts"][:1])}
                         self.assertTrue(all(frozenset(q) in arestas for q in g["cargas"]), onde)
+                        # vizinhos usam os mesmos vértices: um vértice quase sobre a aresta do vizinho abre fresta e a Interface fica no vazio
+                        vs = {q for r in g["regioes"] for q in r["pts"]}
+                        for e in arestas:
+                            a, b = tuple(e)
+                            s = LineString([a, b])
+                            self.assertFalse([v for v in vs - e if s.distance(Point(v)) < 1e-3], onde)
+                        for z in g["contatos"]:      # e cada pedaço de Interface fica entre duas regiões
+                            for e in zip(z["pts"], z["pts"][1:]):
+                                lados = [r for r in g["regioes"] if frozenset(e) in {frozenset(k) for k in zip(r["pts"], r["pts"][1:] + r["pts"][:1])}]
+                                self.assertEqual(len(lados), 2, (onde, z))
                         # cada fase só apoia em terreno que já existe
                         for f in range(1, len(g["fases"]) + 1):
                             novo = [Polygon(r["pts"]) for r in g["regioes"] if r["fase"] <= f]

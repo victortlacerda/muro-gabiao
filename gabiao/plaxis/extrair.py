@@ -135,12 +135,12 @@ def extrair(s_i, g_i, info, senha, pasta, avisar=print):
     fim = fases[obras[-1]]
     for i, (q, n) in enumerate(zip(geo["contatos"], info["nomes"]["contatos"])):
         def contato(q=q, n=n):
-            objs = [o for nome, o in itens if nome == n or nome.startswith(n + "_")]
+            objs = [o for nome, o in itens if any(nome == k or nome.startswith(k + "_") for k in n)]
             if not objs:
-                raise RuntimeError(f"Interface {n} não encontrada no Output")
+                raise RuntimeError(f"Interface {', '.join(n)} não encontrada no Output")
             r = perfil_contato(ler.interface(objs, fim), q["a"], q["b"])
             if len(r) < 2 or r[0][0] > 0.02 or r[-1][0] < math.dist(q["a"], q["b"]) - 0.02:
-                raise RuntimeError(f"Interface {n}: os nós lidos não cobrem o contato inteiro")
+                raise RuntimeError(f"Interface {', '.join(n)}: os nós lidos não cobrem o contato inteiro")
             return r
         r = tenta(f"contato {i + 1} ({q['tipo']})", contato)
         if r:

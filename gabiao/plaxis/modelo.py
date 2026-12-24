@@ -37,6 +37,14 @@ def _pts(q):
     return pts
 
 
+def _com_vertices(a, b, vertices):
+    """[a, ..., b] com os vértices vizinhos que ficam sobre o trecho. Sem eles, o arredondamento deixa o vértice do vizinho a
+    centésimos de milímetro da reta: abre uma fresta e a Interface do PLAXIS encosta no vazio."""
+    seg = LineString([a, b])
+    meio = {v for v in vertices if math.dist(v, a) > 1e-3 and math.dist(v, b) > 1e-3 and seg.distance(Point(v)) < 1e-3}
+    return [a, *sorted(meio, key=lambda v: math.dist(a, v)), b]
+
+
 def _cargas(regioes, ter):
     """Trechos da sobrecarga entre vértices seguidos do solo na superfície: usa os pontos já arredondados dos polígonos, porque
     uma Line load fora da malha por décimos de milímetro é ignorada pelo PLAXIS sem aviso."""
@@ -116,6 +124,11 @@ def geometria(c):
         nas_costas(b["pts"][1], b["pts"][2], 1 if uma else k + 1, k + 1)
         if k + 1 < n:
             nas_costas(b["pts"][2], g[k + 1]["pts"][1], 1 if uma else k + 2, k + 1)
+    vertices = {q for r in regioes for q in r["pts"]} | {q for z in cont for q in (z["a"], z["b"])}
+    for r in regioes:
+        r["pts"] = [q for a, b in zip(r["pts"], r["pts"][1:] + r["pts"][:1]) for q in _com_vertices(a, b, vertices)[:-1]]
+    for z in cont:
+        z["pts"] = _com_vertices(z["a"], z["b"], vertices)
     cargas = []
     if c["q"]:
         fases.append("sobrecarga")
@@ -191,13 +204,15 @@ class Montador:
             tentar(log, "Material do cluster", lambda s=s, m=m: s.setproperties("Material", m), lambda s=s, m=m: g.setmaterial(s, m))
             clusters.append((r["fase"], s))
         contatos = []
-        for i, q in enumerate(geo["contatos"]):
-            it = achar(g.posinterface(q["a"], q["b"]), "Interface")
-            m = mats[material_do(q)]
-            definir(log, it, "MaterialMode", "Custom")
-            tentar(log, "Material da Interface", lambda it=it, m=m: it.setproperties("Material", m), lambda it=it, m=m: setattr(it, "Material", m))
-            contatos.append((q["fase"], it))
-        self.nomes["contatos"] = [nome_de(it) for _, it in contatos]
+        for q in geo["contatos"]:
+            m, nomes = mats[material_do(q)], []
+            for a, b in zip(q["pts"], q["pts"][1:]):
+                it = achar(g.posinterface(a, b), "Interface")
+                definir(log, it, "MaterialMode", "Custom")
+                tentar(log, "Material da Interface", lambda it=it, m=m: it.setproperties("Material", m), lambda it=it, m=m: setattr(it, "Material", m))
+                contatos.append((q["fase"], it))
+                nomes.append(nome_de(it))
+            self.nomes.setdefault("contatos", []).append(nomes)
         cargas = []
         for a, b in geo["cargas"]:
             ln = achar(g.lineload(a, b), "LineLoad")
