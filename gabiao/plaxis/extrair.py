@@ -19,6 +19,12 @@ def _lista(x):
     return [float(valor(v)) for v in x]
 
 
+def ultimo_passo(fase):
+    """Pedida pela fase, a leitura devolve o passo que estiver carregado no Output, que pode não ser o último."""
+    ps = list(fase.Steps)
+    return ps[-1] if ps else fase
+
+
 def _projetar(q, a, b):
     """(posição ao longo de a-b, distância à reta)."""
     L = math.dist(a, b)
@@ -49,11 +55,12 @@ class Leitor:
         self.g, self.log, self.R = g_o, log, g_o.ResultTypes
 
     def solo(self, fase, tipo):
+        fase = ultimo_passo(fase)
         return _lista(self.g.getresults(fase, getattr(self.R.Soil, tipo), "node"))
 
     def interface(self, objs, fase):
         """Todos os nós de uma Interface na fase: [(x, y, σ'n, τ)]."""
-        I, out = self.R.Interface, []
+        I, out, fase = self.R.Interface, [], ultimo_passo(fase)
         for o in objs:
             cols = [_lista(self.g.getresults(o, fase, getattr(I, t), "node"))
                     for t in ("X", "Y", "InterfaceEffectiveNormalStress", "InterfaceShearStress")]
@@ -153,6 +160,19 @@ def extrair(s_i, g_i, info, senha, pasta, avisar=print):
     return out
 
 
+def escala(ler, plot, passo, rt):
+    """Escala de cores com o mínimo e o máximo deste passo. A automática fica presa à de outra fase e a figura sai em branco ou toda azul."""
+    v = _lista(tentar(ler.log, "valores do gráfico", lambda: ler.g.getresults(passo, rt, "node", True), lambda: ler.g.getresults(passo, rt, "node")))
+    a, b = min(v), max(v)
+    if a >= -1e-3 * b:                                   # grandeza de um sinal só: a escala parte de zero
+        a = min(0.0, b)
+    if b <= -1e-3 * a:
+        b = 0.0
+    if b > a:
+        q = plot.LegendSettings
+        q.Autoscale, q.MinValue, q.MaxValue = False, a, b
+
+
 def imagens(ler, fases, nomes, pasta, log):
     """PNG do próprio Output: deslocamentos e tensões no fim da obra e o mecanismo na fase Safety."""
     plot = tentar(log, "gráfico do Output", lambda: ler.g.Plots[-1], lambda: list(ler.g.Plots)[0])
@@ -165,9 +185,12 @@ def imagens(ler, fases, nomes, pasta, log):
         arq = os.path.join(pasta, f"plaxis_{i}_{chave}.png")
 
         def um():
+            passo = ultimo_passo(fases[fase])
             tentar(log, "Phase", lambda: setattr(plot, "Phase", fases[fase]))
+            opcional(log, "Step", lambda: setattr(plot, "Step", passo))
             rt = tentar(log, "ResultType", *[lambda t=t: getattr(ler.R.Soil, t) for t in tipos])
             tentar(log, "ResultType do gráfico", lambda: setattr(plot, "ResultType", rt))
+            opcional(log, "escala de cores", lambda: escala(ler, plot, passo, rt))
             tentar(log, "export", lambda: plot.export(arq, 1600, 1000))
             if not os.path.exists(arq):
                 raise RuntimeError("o Output não gravou a imagem")

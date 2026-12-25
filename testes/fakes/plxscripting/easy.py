@@ -103,6 +103,8 @@ class RT:
 
 
 class Grafico:
+    def __init__(self): self.LegendSettings = Obj("Legend", Autoscale=True)
+
     def export(self, arq, w, h):
         import struct
         import zlib
@@ -114,14 +116,17 @@ class Grafico:
 class Saida:
     def __init__(self):
         self.ResultTypes, self.Plots = RT(), [Grafico()]
-        self.Phases = [Obj(f.Name, Identification=f"{f.Identification} [{f.Name}]", i=i, Steps=[Obj(f"Step_{k}", Reached=Obj("R", SumMsf=1.62 - 0.6 * 0.6 ** k)) for k in range(30)])
+        self.Phases = [Obj(f.Name, Identification=f"{f.Identification} [{f.Name}]", i=i, Steps=[Obj(f"Step_{k}", i=i, k=k, Reached=Obj("R", SumMsf=1.62 - 0.6 * 0.6 ** k)) for k in range(30)])
                        for i, f in enumerate(G.Phases)]
         self.Interfaces = [Obj(i.Name + "_1", a=i.a, b=i.b, base=i.Name) for i in G.Interfaces]
 
     def getsingleresult(self, st, tipo, pt): return 0.001 * (1 + int(st.Name.split("_")[1]))
 
     def getresults(self, *a):
+        if a[-1] is True:
+            a = a[:-1]
         assert a[-1] == "node"
+        assert getattr(a[-3], "k", None) == 29, "leitura tem de pedir o último passo: pela fase, vem o que estiver carregado"
         t = a[-2].nome.split(".")[-1]
         if len(a) == 4:                                  # Interface: 5 nós
             o, mat = a[0], next(i for i in G.Interfaces if i.Name == a[0].base).Material.Identification
@@ -143,7 +148,7 @@ class Saida:
                     "InterfaceShearStress": [0.0] * 5 if costas else [-15.0] * 5}[t]
         blocos = [s for s in G.Soils if s.Material.Identification.startswith("G")]
         pts = [(b.pts[0][0] + (b.pts[3][0] - b.pts[0][0]) * k / 4, b.pts[0][1] + (b.pts[3][1] - b.pts[0][1]) * k / 4) for b in blocos for k in range(5)]
-        return {"X": [p[0] for p in pts], "Y": [p[1] for p in pts], "Ux": [-0.002 * a[0].i * p[1] / 6 for p in pts], "Uy": [-0.001 for _ in pts]}[t]
+        return {"X": [p[0] for p in pts], "Y": [p[1] for p in pts], "Ux": [-0.002 * a[0].i * p[1] / 6 for p in pts], "Uy": [-0.001 for _ in pts]}.get(t, [0.0, 1.0])
 
 
 def new_server(host="localhost", port=10000, password=None):
