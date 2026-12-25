@@ -311,7 +311,7 @@ def rodar(s_i, g_i, c, pasta, avisar=print):
         if ruim:
             info["erro"] = (f"A fase \"{ruim['fase']}\" não terminou no PLAXIS (LogInfo {ruim['LogInfo']}). "
                             + ("O solo ou o muro rompe nesta etapa: confira a geometria, a resistência dos materiais e a Coesão mínima do solo."
-                               if ruim["LogInfo"] == "111" else "Veja a mensagem da fase no PLAXIS."))
+                               if ruim["LogInfo"] in ("101", "111") else "Veja a mensagem da fase no PLAXIS."))
     except Exception as e:  # noqa: BLE001 - a API levanta tipos variados
         info["erro"] = f"{type(e).__name__}: {e}"[:1500]
     info["nomes"], info["log_api"] = m.nomes, m.log

@@ -56,7 +56,8 @@ def modelo(c, geo):
 
 
 def grafico(series, xrot, yrot, maximos=True, casas=1, W=560, Hh=360, xzero=True):
-    """series: [(nome, [(x, y), ...])]. Legenda embaixo, fora das curvas; ponto e valor no maior |x| de cada curva."""
+    """series: [(nome, [(x, y), ...])]. Legenda embaixo, fora das curvas; ponto e valor no maior |x| de cada curva.
+    maximos = "y": no maior y; "fim": no último ponto."""
     xs, ys = [p[0] for _, s in series for p in s], [p[1] for _, s in series for p in s]
     a, b = min(xs + ([0] if xzero else [])), max(xs + ([0] if xzero else []))
     c, d = min(ys), max(ys)
@@ -80,9 +81,10 @@ def grafico(series, xrot, yrot, maximos=True, casas=1, W=560, Hh=360, xzero=True
         o.append('<polyline fill="none" stroke="' + cor + '" stroke-width="1.8" points="' + " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in s) + '"/>')
         t = html.escape(nome)
         if maximos:
-            p = max(s, key=lambda q: abs(q[0]))
+            p = s[-1] if maximos == "fim" else max(s, key=lambda q: q[1] if maximos == "y" else abs(q[0]))
             o.append(f'<circle cx="{X(p[0]):.1f}" cy="{Y(p[1]):.1f}" r="3.5" fill="{cor}"/>')
-            t += f": máx. {br(p[0], casas)} em {br(p[1])} m"
+            t += (f": último passo {br(p[1], 3)}" if maximos == "fim" else f": máx. {br(p[1])} a {br(p[0])} m" if maximos == "y" else
+                  f": máx. {br(p[0], casas)} em {br(p[1])} m")
         o.append(f'<line x1="{ml}" x2="{ml + 20}" y1="{yl - 4}" y2="{yl - 4}" stroke="{cor}" stroke-width="3"/><text x="{ml + 26}" y="{yl}">{t}</text>')
         yl += 16
     return _svg(W, yl, o)
@@ -93,10 +95,51 @@ def face(lido):
 
 
 def curva(lido):
-    return grafico([("topo do muro", lido["curva"])], "deslocamento total |u| (mm)", "ΣMsf", maximos=False)
+    return grafico([("topo do muro", lido["curva"])], "deslocamento total |u| (mm)", "ΣMsf", maximos="fim")
 
 
 def tensao(perfil, titulo):
     """Tensão normal e atrito ao longo de um contato, da frente para trás."""
     s = [("tensão normal σ'n", [(q[0], q[1]) for q in perfil]), ("atrito |τ|", [(q[0], abs(q[2])) for q in perfil])]
-    return grafico(s, f"{titulo}: distância da frente (m)", "kPa", maximos=False, casas=2)
+    return grafico(s, f"{titulo}: distância da frente (m)", "kPa", maximos="y", casas=2)
+
+
+def plano(c, geo, pl):
+    """Croqui do plano inclinado crítico e das forças na parte que se move."""
+    bl, ter = geo["blocos"], geo["terreno"]
+    H = max(p[1] for b in bl for p in b) - min(p[1] for b in bl for p in b)
+    x0, x1 = min(p[0] for b in bl for p in b) - 0.35 * H, max(p[0] for b in bl for p in b) + 0.5 * H
+    lin = [p for p in ter if p[0] < x1]
+    seg = next(((a, b) for a, b in zip(ter, ter[1:]) if a[0] <= x1 <= b[0]), None)
+    if seg:
+        a, b = seg
+        lin.append((x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0])))
+    yt = max([p[1] for p in lin] + [p[1] for b in bl for p in b]) + 0.12 * H
+    yb = min(p[1] for b in bl for p in b) - 0.12 * H
+    e = min(560 / (x1 - x0), 400 / (yt - yb))
+    m = 20
+
+    def X(x):
+        return m + (x - x0) * e
+
+    def Y(y):
+        return m + (yt - y) * e
+    (ax, ay), (bx, by) = pl["a"], pl["b"]
+    ys = next((p[1] + (q[1] - p[1]) * (bx - p[0]) / (q[0] - p[0]) for p, q in zip(lin, lin[1:]) if p[0] <= bx <= q[0] and q[0] > p[0]), lin[0][1])
+    o = ['<defs>' + "".join(f'<marker id="pl{i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="{cor}"/></marker>'
+                            for i, cor in enumerate(("#1d4ed8", "#0f766e"))) + '</defs>']
+    o += [_poli(b, X, Y, CINZA, "#374151", 1) for b in bl]
+    o.append('<polyline fill="none" stroke="#92400e" stroke-width="2" points="' + " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in lin) + '"/>')
+    o.append(f'<line x1="{X(bx):.1f}" y1="{Y(by):.1f}" x2="{X(bx):.1f}" y2="{Y(ys):.1f}" stroke="#6b7280" stroke-dasharray="5 4"/>')
+    o.append(f'<line x1="{X(ax):.1f}" y1="{Y(ay):.1f}" x2="{X(bx):.1f}" y2="{Y(by):.1f}" stroke="#b91c1c" stroke-width="3"/>')
+    ye, xw = by + (ys - by) / 3, (ax + bx) / 2
+    o.append(f'<line x1="{X(bx) + 60:.1f}" y1="{Y(ye):.1f}" x2="{X(bx) + 2:.1f}" y2="{Y(ye):.1f}" stroke="#0f766e" stroke-width="2.5" marker-end="url(#pl1)"/>'
+             f'<text x="{X(bx) + 66:.1f}" y="{Y(ye) + 4:.1f}" fill="#0f766e">E = {br(pl["P"], 1)} kN/m</text>')
+    yw = (ay + by) / 2 + 0.12 * H
+    o.append(f'<line x1="{X(xw):.1f}" y1="{Y(yw + 0.2 * H):.1f}" x2="{X(xw):.1f}" y2="{Y(yw):.1f}" stroke="#1d4ed8" stroke-width="2.5" marker-end="url(#pl0)"/>')
+    y = Y(yb) + 16
+    for cor, t in (("#b91c1c", f'plano crítico: α = {br(pl["alfa"], 1)}°, L = {br(pl["L"])} m'), ("#1d4ed8", f'peso da parte que se move, com a sobrecarga: W = {br(pl["W"], 1)} kN/m'),
+                   ("#0f766e", "empuxo ativo E, na vertical do ponto de saída"), ("#92400e", "terreno atrás do muro")):
+        o.append(f'<line x1="{m}" x2="{m + 20}" y1="{y - 4:.1f}" y2="{y - 4:.1f}" stroke="{cor}" stroke-width="3"/><text x="{m + 26}" y="{y:.1f}">{t}</text>')
+        y += 16
+    return _svg(2 * m + (x1 - x0) * e, y, o)

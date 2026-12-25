@@ -172,6 +172,7 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
             "Como ψ é menor que φ, as resistências são multiplicadas pelo fator de Davis (DAVIS, 1968).")
         d.eq("k = cos ψ·cos φ/(1 − sen φ·sen ψ);  c* = k·c'<sub>ref</sub>;  tan φ* = k·tan φ")
         d.eq("N = W·cos α − E·sen α;  T = W·sen α + E·cos α;  FS = (N·tan φ* + c*·L)/T")
+        d.fig("Plano crítico e forças na parte que se move", DP.plano(c, geo, pl), prog)
         d.eq(f"Plano crítico: ({br(pl['a'][0])}; {br(pl['a'][1])}) a ({br(pl['b'][0])}; {br(pl['b'][1])}) m; α = {br(pl['alfa'], 1)}°; L = {br(pl['L'])} m")
         d.eq(f"W = {br(pl['W'], 1)} kN/m; E = {br(pl['P'], 1)} kN/m; N = {br(pl['N'], 1)} kN/m; T = {br(pl['T'], 1)} kN/m")
         d.eq(f"FS = ({br(pl['N'], 1)}·{br(pl['tan'], 3)} + {br(pl['cL'], 1)})/{br(pl['T'], 1)} = {br(pl['FS'])}")
