@@ -12,6 +12,7 @@ from .. import terreno as T
 from ..desenho import br
 from . import desenho as DP
 from . import modelo as M
+from . import plano
 from . import verificar as V
 from .entrada import CAMPOS, MALHAS
 
@@ -163,6 +164,23 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
               [[j["junta"], "resultante fora da junta"] + [""] * 5 + [ok(False)] if "erro" in j["tela"] else
                [j["junta"], br(j["tela"]["sigma"]), br(j["tela"]["T"]), br(j["tela"]["Fs"]), br(j["tela"]["pressao"]["FS"]), br(j["tela"]["Ft"]), br(j["tela"]["junta"]["FS"]), ok(j["tela"]["ok"])] for j in v["juntas"] if j])
     # ---------------------------------------------------------------- analítico
+    pl = plano.calcular(c, geo)
+    if pl:
+        d.h2("Plano inclinado que corta os gabiões")
+        d.p("Conferência independente do ΣMsf, por equilíbrio limite. Um plano sai da face da frente, corta os gabiões e chega às costas do muro. Acima dele andam os blocos, "
+            "o reaterro sobre os degraus e a sobrecarga; atrás age o empuxo ativo horizontal E, achado por cunhas de tentativa. O FS divide c e tan φ, como na fase Safety. "
+            "Como ψ é menor que φ, as resistências são multiplicadas pelo fator de Davis (DAVIS, 1968).")
+        d.eq("k = cos ψ·cos φ/(1 − sen φ·sen ψ);  c* = k·c'<sub>ref</sub>;  tan φ* = k·tan φ")
+        d.eq("N = W·cos α − E·sen α;  T = W·sen α + E·cos α;  FS = (N·tan φ* + c*·L)/T")
+        d.eq(f"Plano crítico: ({br(pl['a'][0])}; {br(pl['a'][1])}) a ({br(pl['b'][0])}; {br(pl['b'][1])}) m; α = {br(pl['alfa'], 1)}°; L = {br(pl['L'])} m")
+        d.eq(f"W = {br(pl['W'], 1)} kN/m; E = {br(pl['P'], 1)} kN/m; N = {br(pl['N'], 1)} kN/m; T = {br(pl['T'], 1)} kN/m")
+        d.eq(f"FS = ({br(pl['N'], 1)}·{br(pl['tan'], 3)} + {br(pl['cL'], 1)})/{br(pl['T'], 1)} = {br(pl['FS'])}")
+        d.p("E é calculado com o φ' do solo dividido pelo mesmo FS, por isso a conta é feita por tentativas."
+            + (f" O PLAXIS deu ΣMsf = {br(v['FS'], 3)}. O PLAXIS testa todas as formas de ruptura; esta conta, só os planos que cortam os gabiões." if v and v["FS"] else "")
+            + (" A terra da frente não entra nesta conta." if geo["tem_frente"] else ""))
+        if pl["FS"] < p["FS_global"]:
+            d.p(f"<b>Este FS é menor que o ΣMsf mínimo de {br(p['FS_global'])}: o próprio gabião pode romper em diagonal.</b> O que mais aumenta a resistência é alargar os blocos de baixo, "
+                "usar tela com R<sub>t</sub> maior ou uma caixa mais baixa, ou comprovar φ e ψ maiores para a pedra.")
     d.h2("Cálculo analítico de apoio")
     d.p("Equilíbrio limite com o empuxo ativo de Coulomb no dorso retilíneo, para comparar com o PLAXIS. Não substitui os resultados acima.")
     d.tab("Quadro do cálculo analítico", ["Verificação", "Calculado", "Exigido", "Situação"], [[a, b_, e, _sit(s)] for a, b_, e, s in MA.quadro(r)])
@@ -175,6 +193,7 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
       "<p>BATHURST, R. J.; RAJAGOPAL, K. Large-scale triaxial compression testing of geocell-reinforced granular soils. <b>Geotechnical Testing Journal</b>, v. 16, n. 3, p. 296-303, 1993.</p>"
       "<p>BERGADO, D. T. et al. The interaction mechanism and behavior of hexagonal wire mesh reinforced embankment with silty sand backfill on soft clay. <b>Computers and Geotechnics</b>, v. 30, p. 517-534, 2003.</p>"
       "<p>BOLTON, M. D. The strength and dilatancy of sands. <b>Géotechnique</b>, v. 36, n. 1, p. 65-78, 1986.</p>"
+      "<p>DAVIS, E. H. Theories of plasticity and the failure of soil masses. In: LEE, I. K. (ed.). <b>Soil mechanics</b>: selected topics. London: Butterworths, 1968. p. 341-380.</p>"
       "<p>GRODECKI, M. Gabion retaining wall stability: a case study. <b>Technical Transactions</b>, n. 2025/016, 2025. Disponível em: https://doi.org/10.37705/TechTrans/e2025016.</p>"
       "<p>BENTLEY SYSTEMS. <b>PLAXIS 2D</b>: Reference Manual; Material Models Manual.</p></body></html>")
     return "".join(d.o)

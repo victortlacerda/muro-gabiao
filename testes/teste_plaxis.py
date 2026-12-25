@@ -18,7 +18,7 @@ from shapely.ops import unary_union  # noqa: E402
 
 from gabiao import calculo as K  # noqa: E402
 from gabiao.caso import ErroCaso  # noqa: E402
-from gabiao.plaxis import entrada as E, extrair as X, fluxo as F, modelo as M, verificar as V  # noqa: E402
+from gabiao.plaxis import entrada as E, extrair as X, fluxo as F, modelo as M, plano as P, verificar as V  # noqa: E402
 
 CASO = json.loads((RAIZ / "exemplos" / "exemplo_6m.json").read_text(encoding="utf-8"))
 TERRENOS = [{"terreno_tipo": "horizontal"}, {"terreno_tipo": "inclinado sem fim", "omega": 15}, {"terreno_tipo": "inclinado e horizontal", "omega": 25, "h_omega": 2},
@@ -112,6 +112,21 @@ class Contas(unittest.TestCase):
         self.assertEqual(st(sigt_gabiao=1e6)["sigt"], st()["apice"])
         g = next(m for m in M.materiais(E.normalizar(caso())) if m["id"] == "G1")
         self.assertAlmostEqual(g["TensileStrength"], st()["sigt"])
+
+    def test_plano_inclinado(self):
+        """Fator de Davis, equilíbrio das forças no plano e crescimento do FS com a coesão."""
+        k, t = P.davis(35, 0)
+        self.assertAlmostEqual(k, math.cos(math.radians(35)))
+        self.assertAlmostEqual(t, math.sin(math.radians(35)))                  # ψ = 0: tan φ* = sen φ
+        self.assertAlmostEqual(P.davis(35, 35)[0], 1)
+        c = E.normalizar(caso(plaxis={}))
+        r = P.calcular(c, M.geometria(c))
+        a = math.radians(r["alfa"])
+        self.assertAlmostEqual(r["T"], r["W"] * math.sin(a) + r["P"] * math.cos(a), delta=1e-6)
+        self.assertAlmostEqual(r["FS"], (r["N"] * r["tan"] + r["cL"]) / r["T"], delta=1e-3)
+        forte = E.normalizar(caso(plaxis={"c_gabiao": 90}))
+        self.assertGreater(P.calcular(forte, M.geometria(forte))["FS"], r["FS"])
+        self.assertIsNone(P.calcular(E.normalizar(caso(plaxis={"modelo_gabiao": "Linear Elastic"})), None))
 
     def test_ruptura_local(self):
         self.assertTrue(V.ruptura_local([(min(k, 5), 1.5) for k in range(20)]))

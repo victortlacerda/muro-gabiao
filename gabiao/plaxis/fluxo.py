@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .. import calculo
 from ..fluxo import RAIZ
-from . import entrada, memoria, modelo, verificar
+from . import entrada, memoria, modelo, plano, verificar
 from .api import ErroPlaxis, conectar, ler_senha
 
 RESULTADOS = Path(os.environ.get("MURO_GABIAO_RESULTADOS") or RAIZ / "resultados")
@@ -68,7 +68,14 @@ def executar(bruto, com_plaxis=True, con=None, log=print):
         from . import extrair
         log("Conectando no PLAXIS…")
         s, g, senha = _ligar(con or {})
-        info = modelo.rodar(s, g, c, str(dest), log)
+        try:
+            info = modelo.rodar(s, g, c, str(dest), log)
+        except ErroPlaxis as e:
+            pl = plano.calcular(c, geo)
+            if not pl or pl["FS"] >= 1.05:
+                raise
+            raise ErroPlaxis(f"{e} A conta de apoio indica que o próprio gabião rompe: FS = {f"{pl['FS']:.2f}".replace('.', ',')} no plano inclinado que corta os blocos, "
+                             "da face da frente às costas. Alargue os blocos de baixo ou use tela com Rt maior.") from e
         log(f"Fases calculadas em {info['tempo_s']:.0f} s. ΣMsf = {info['FS']}")
         lido = extrair.extrair(s, g, info, senha, str(dest), log)
         (dest / "resultados.json").write_text(json.dumps(lido, ensure_ascii=False, indent=1), encoding="utf-8")
