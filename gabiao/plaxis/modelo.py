@@ -148,7 +148,7 @@ def materiais(c):
         d = {"id": f"G{i + 1}", "nome": m["nome"], "uso": "gabião", "modelo": p["modelo_gabiao"], "gammaUnsat": m["gamma"], "gammaSat": m["gamma"],
              "ERef": p["E_gabiao"] * 1000, "nu": p["nu_gabiao"]}
         if p["modelo_gabiao"] == "Mohr-Coulomb":
-            d.update(cRef=c["gabioes"][i]["c_ref"], phi=m["phi"], psi=p["psi_gabiao"])
+            d.update(cRef=c["gabioes"][i]["c_ref"], phi=m["phi"], psi=p["psi_gabiao"], TensileStrength=c["gabioes"][i]["sigt"])
         out.append(d)
     for i, m in enumerate(c["camadas"]):                 # contato muro-solo: resistência e rigidez reduzidas por Rinter
         r = m["Rinter"]
@@ -185,6 +185,9 @@ class Montador:
         tentar(log, "DrainageType", lambda: mat.setproperties("DrainageType", "Drained"))
         for k in ("gammaUnsat", "gammaSat", "ERef", "nu") + (("cRef", "phi", "psi") if mc else ()):
             definir(log, mat, k, float(m[k]))
+        if "TensileStrength" in m:                       # o padrão do PLAXIS é Tension cut-off com σt = 0, que tira do gabião a tração da tela
+            definir(log, mat, "TensionCutOff", True)
+            definir(log, mat, "TensileStrength", float(m["TensileStrength"]))
         return mat
 
     def construir(self, c, geo, titulo):
@@ -265,14 +268,16 @@ class Montador:
         t0, saida, sem_arco = time.time(), [], set()
         self.g_i.calculate()
         # "Load advancement procedure fails, try manual control" (LogInfo 103) é falha do avanço automático da carga, não ruptura.
-        # Reference Manual 2D, 7.8.2: recalcular a fase com o Arc-length control desligado. Ruptura (LogInfo 111) não passa por aqui.
+        # Reference Manual 2D, 7.8.2: recalcular a fase com o Arc-length control desligado; aqui também com passos de
+        # carga pequenos (Max load fraction per step 0,02), porque no PLAXIS real só desligar não bastou. Ruptura (LogInfo 111) não passa por aqui.
         while True:
             ruim = next(((n, f) for n, f in self.fases if str(valor(getattr(f, "CalculationResult", None))) not in ("1", "OK", "True")), None)
             if not ruim or ruim[0] in sem_arco or ruim[0].endswith("Safety") or str(valor(ruim[1].LogInfo)) != "103":
                 break
-            self.avisar(f"Recalculando a fase {ruim[0]} com o Arc-length control desligado…")
+            self.avisar(f"Recalculando a fase {ruim[0]} com o Arc-length control desligado e passos de carga menores…")
             definir(self.log, ruim[1].Deform, "UseDefaultIterationParams", False)
             definir(self.log, ruim[1].Deform, "ArcLengthControl", "Off")
+            definir(self.log, ruim[1].Deform, "MaxLoadFractionPerStep", 0.02)
             sem_arco.add(ruim[0])
             self.g_i.calculate()
         for ident, f in self.fases:

@@ -12,3 +12,11 @@ Código em `gabiao/plaxis/`: `entrada.py` (campos e conferência), `modelo.py` (
 - N, H e e da base e das juntas saem da integral de σ'n e τ nas Interfaces. O sinal de τ depende da orientação da Interface: vale o que
   equilibra a tensão normal lida nas costas.
 - R/σ, telas (Rs) e união (Rt) são contas do programa com essas forças; o PLAXIS não as faz.
+
+## Achados no PLAXIS real (24/12/2026, exemplo de 6 m; resultado ainda não validado)
+
+- Clusters e Interfaces vizinhos precisam usar os mesmos vértices: 0,05 mm de fresta deixava a Interface no vazio (LogInfo 111).
+- LogInfo 103 na sobrecarga ("Load advancement procedure fails"): a fase é refeita com Arc-length control Off e Max load fraction per step 0,02.
+- ΣMsf 0,96 com o Tension cut-off padrão (σt = 0) no gabião. Lido dos arquivos de passo: juntas com T/(N·tan φ) de 0,25 a 0,35,
+  sem deslize, e cerca de 30% dos pontos dos blocos 1 a 5 plastificados, em geral por tração. O gabião passou a ter σt = mín(Rt/d; c/tan φ).
+  Falta rodar de novo para confirmar que era essa a causa.

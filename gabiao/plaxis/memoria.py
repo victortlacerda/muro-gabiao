@@ -61,7 +61,7 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
         d.p("Dilatancy angle ψ não informado: ψ = máx(φ' − 30°; 0) (BOLTON, 1986).")
     d.tab("Gabiões", ["Material", "γ (kN/m³)", "φ (°)", "c (kPa)", "R<sub>t</sub> (kN/m)", "v (m)", "R<sub>s</sub> (kN/m)"],
           [[esc(m["nome"])] + [br(m[k]) for k in ("gamma", "phi", "c", "Rt", "v", "Rs")] for m in c["materiais"]])
-    d.tab("Opções do modelo", ["Campo", "Valor", "Unidade"], [[esc(rot), "calculada" if p[k] is None and k == "c_gabiao" else "não informado" if p[k] is None else _num(p[k], 0 if k.startswith("passos") else 2), esc(un) or "–"] for k, rot, un, *_ in CAMPOS])
+    d.tab("Opções do modelo", ["Campo", "Valor", "Unidade"], [[esc(rot), "calculada" if p[k] is None and k in ("c_gabiao", "sigt_gabiao") else "não informado" if p[k] is None else _num(p[k], 0 if k.startswith("passos") else 2), esc(un) or "–"] for k, rot, un, *_ in CAMPOS])
     # ---------------------------------------------------------------- parâmetros calculados
     d.h2("Parâmetros calculados para o modelo")
     if p["modelo_gabiao"] == "Mohr-Coulomb":
@@ -76,6 +76,13 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
             d.eq(f"{esc(g['nome'])}: ε<sub>c</sub> = {br(g['ec'], 4)}; M = {br(m['Rt'])}/{br(g['ea'], 3)} = {br(g['M'], 1)} kN/m; d = {br(g['d'])} m (menor dimensão da caixa)")
             d.eq(f"Δσ<sub>3</sub> = 2·{br(g['M'], 1)}·{br(g['ec'], 4)}/[{br(g['d'])}·(1 − {br(g['ea'], 3)})] = {br(g['ds3'])} kPa")
             d.eq(f"c<sub>r</sub> = ({br(g['ds3'])}/2)·tan(45° + {br(m['phi'])}°/2) = {br(g['cr'])} kPa;  c'<sub>ref</sub> = {br(m['c'])} + {br(g['cr'])} = {br(g['c_ref'])} kPa")
+        d.p("A tela também dá tração ao bloco (Tensile strength do Tension cut-off): a resistência de uma tela dividida pela menor dimensão da caixa, limitada ao vértice do critério de Mohr-Coulomb.")
+        d.eq("σ<sub>t</sub> = mín(R<sub>t</sub>/d; c'<sub>ref</sub>/tan φ)")
+        for g, m in zip(c["gabioes"], c["materiais"]):
+            if g["sigt_informada"]:
+                d.p(f"{esc(g['nome'])}: σ<sub>t</sub> = {br(g['sigt'])} kPa, do valor informado.")
+            else:
+                d.eq(f"{esc(g['nome'])}: σ<sub>t</sub> = mín({br(m['Rt'])}/{br(g['d'])}; {br(g['c_ref'])}/tan {br(m['phi'])}°) = mín({br(m['Rt'] / g['d'])}; {br(g['apice'])}) = {br(g['sigt'])} kPa")
     else:
         d.p("O bloco foi modelado como Linear Elastic: ele não rompe por dentro. A resistência da tela é verificada à parte, junta por junta.")
     d.p("Contato das costas com o solo, em cada camada:")
@@ -107,7 +114,7 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
     d.tab("Fases", ["Fase", "O que é ativado", "Calculation type"] + (["Situação"] if info else []), linhas)
     if info and any(f.get("sem_arco") for f in info["fases"]):
         d.p("Nas fases marcadas, o PLAXIS parou com a mensagem “Load advancement procedure fails, try manual control”: o avanço automático da carga falhou, sem ruptura do solo. "
-            "Como indica o Reference Manual 2D (item 7.8.2), a fase foi recalculada com o Arc-length control desligado e chegou ao carregamento completo.")
+            "Como indica o Reference Manual 2D (item 7.8.2), a fase foi recalculada com o Arc-length control desligado e Max load fraction per step 0,02, e chegou ao carregamento completo.")
     # ---------------------------------------------------------------- resultados
     if v:
         fonte = "PLAXIS 2D"

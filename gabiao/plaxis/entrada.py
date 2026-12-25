@@ -20,6 +20,8 @@ CAMPOS = [
     ("psi_gabiao", "ψ dos gabiões", "°", 0, "Dilatancy angle do enchimento. Zero não conta com o aumento de volume da pedra, a favor da segurança.", None),
     ("c_gabiao", "c'ref dos gabiões", "kPa", None,
      "Em branco, é calculada da resistência Rt da tela (conta mostrada nos valores calculados). Preencha para usar outro valor.", None),
+    ("sigt_gabiao", "Tensile strength dos gabiões", "kPa", None,
+     "Tração que a tela dá ao bloco (Tension cut-off). Em branco, é calculada: Rt / d, no máximo c'ref/tan φ. Zero ignora a tela e deixa o bloco abrir como pedra solta.", None),
     ("eps_tela", "Deformação da tela na ruptura εa", "", 0.07, "Usada na conta de c'ref. 0,06 a 0,07 segundo a ASTM A975, citada por Grodecki (2025).", None),
     ("R_junta", "Rinter entre blocos", "", 0.9, "tan do atrito na junta = Rinter · tan φ do enchimento. 0,9 segundo Bergado et al. (2003), citado por Grodecki (2025).", None),
     ("c_junta", "Coesão da amarração entre blocos", "kPa", 0, "c'ref da Interface das juntas. Zero despreza a amarração, a favor da segurança.", None),
@@ -55,7 +57,7 @@ def normalizar(bruto):
         else:
             if p[k] in (None, ""):
                 raise C.ErroCaso(f"{o}: falta o valor de '{rot}'")
-            out[k] = C._num(p, k, f"{o}: {rot}", 0, k not in ("psi_gabiao", "c_junta", "nu_gabiao", "c_gabiao"))
+            out[k] = C._num(p, k, f"{o}: {rot}", 0, k not in ("psi_gabiao", "c_junta", "nu_gabiao", "c_gabiao", "sigt_gabiao"))
     if out["nu_gabiao"] >= 0.5:
         raise C.ErroCaso(f"{o}: ν dos gabiões tem de ser menor que 0,5")
     if out["eps_tela"] >= 1 or out["R_junta"] > 1:
@@ -95,6 +97,8 @@ def gabiao(c, i):
         raise C.ErroCaso("PLAXIS: c'ref dos gabiões tem de ser maior que 0: com pedra sem coesão a face vertical não para em pé")
     if p["psi_gabiao"] > m["phi"]:
         raise C.ErroCaso("PLAXIS: ψ dos gabiões não pode ser maior que φ")
-    return {"nome": m["nome"], "d": d, "ea": ea, "ec": ec, "M": M, "ds3": ds3, "cr": cr, "c_ref": c_ref,
+    apice = c_ref / math.tan(math.radians(m["phi"]))     # acima disso o próprio Mohr-Coulomb já não admite tração
+    sigt = min(p["sigt_gabiao"] if p["sigt_gabiao"] is not None else m["Rt"] / d, apice)
+    return {"nome": m["nome"], "d": d, "sigt": sigt, "apice": apice, "sigt_informada": p["sigt_gabiao"] is not None, "ea": ea, "ec": ec, "M": M, "ds3": ds3, "cr": cr, "c_ref": c_ref,
             "informada": p["c_gabiao"] is not None,
             "phi_junta": math.degrees(math.atan(p["R_junta"] * math.tan(math.radians(m["phi"]))))}

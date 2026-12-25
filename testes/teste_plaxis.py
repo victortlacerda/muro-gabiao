@@ -104,6 +104,15 @@ class Contas(unittest.TestCase):
         self.assertAlmostEqual(T, 10)
         self.assertAlmostEqual(m, 120)                   # ∫(100 − 30s)·s ds de 0 a 2
 
+    def test_tracao_da_tela(self):
+        def st(**p):
+            return E.normalizar(caso(plaxis=p))["gabioes"][0]
+        self.assertAlmostEqual(st()["sigt"], min(40 / 1, st()["apice"]))
+        self.assertEqual(st(sigt_gabiao=0)["sigt"], 0)
+        self.assertEqual(st(sigt_gabiao=1e6)["sigt"], st()["apice"])
+        g = next(m for m in M.materiais(E.normalizar(caso())) if m["id"] == "G1")
+        self.assertAlmostEqual(g["TensileStrength"], st()["sigt"])
+
     def test_ruptura_local(self):
         self.assertTrue(V.ruptura_local([(min(k, 5), 1.5) for k in range(20)]))
         self.assertFalse(V.ruptura_local([(k, 1.5) for k in range(20)]))
