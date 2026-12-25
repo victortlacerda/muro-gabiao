@@ -1,103 +1,139 @@
 {
- "nome": "Exemplo com talude e berma",
- "obra": "Exemplo",
- "inclinacao": 6,
- "materiais": [
-  {
-   "nome": "Gabiao 1",
-   "gamma": 17,
-   "phi": 35,
-   "c": 0,
-   "Rt": 40,
-   "v": 1,
-   "Rs": 40
-  }
- ],
- "blocos": [
-  {
-   "b": 4.5,
-   "h": 1,
-   "a": 0,
-   "material": 1
+  "nome": "Exemplo com talude e berma",
+  "obra": "Exemplo",
+  "inclinacao": 6,
+  "materiais": [
+    {
+      "nome": "Gabiao 1",
+      "gamma": 17,
+      "phi": 35,
+      "c": 0,
+      "Rt": 40,
+      "v": 1,
+      "Rs": 40
+    }
+  ],
+  "blocos": [
+    {
+      "b": 5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 4.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 4.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 4,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 4,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 3.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 3.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 2.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 2.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 1.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    },
+    {
+      "b": 1.5,
+      "h": 0.5,
+      "a": 0,
+      "material": 1
+    }
+  ],
+  "camadas": [
+    {
+      "nome": "Reaterro",
+      "espessura": 6,
+      "gamma": 18,
+      "gamma_sat": 20,
+      "phi": 30,
+      "c": 0,
+      "delta": 20,
+      "E": 20,
+      "nu": 0.3
+    },
+    {
+      "nome": "Solo residual",
+      "espessura": 10,
+      "gamma": 19,
+      "gamma_sat": 20.5,
+      "phi": 32,
+      "c": 10,
+      "delta": 21,
+      "E": 40,
+      "nu": 0.3
+    }
+  ],
+  "terreno": {
+    "terreno_tipo": "dois taludes com berma",
+    "omega": 25,
+    "h_omega": 1.0,
+    "berma_b": 1.0,
+    "omega2": 20,
+    "h_omega2": 1.0
   },
-  {
-   "b": 3.75,
-   "h": 1,
-   "a": 0,
-   "material": 1
+  "q": 10,
+  "D_frente": 0.5,
+  "contato": {
+    "modo": "solo"
   },
-  {
-   "b": 2.5,
-   "h": 1,
-   "a": 0,
-   "material": 1
+  "R": 300,
+  "FS": {
+    "tombamento": 1.5,
+    "deslizamento": 1.3,
+    "base": 1.5,
+    "tela": 1.5
   },
-  {
-   "b": 2,
-   "h": 1,
-   "a": 0,
-   "material": 1
-  },
-  {
-   "b": 1.5,
-   "h": 1,
-   "a": 0,
-   "material": 1
-  },
-  {
-   "b": 1,
-   "h": 1,
-   "a": 0,
-   "material": 1
-  }
- ],
- "camadas": [
-  {
-   "nome": "Reaterro",
-   "espessura": 6,
-   "gamma": 18,
-   "gamma_sat": 20,
-   "phi": 30,
-   "c": 0,
-   "delta": 20,
-   "E": 20,
-   "nu": 0.3
-  },
-  {
-   "nome": "Solo residual",
-   "espessura": 10,
-   "gamma": 19,
-   "gamma_sat": 20.5,
-   "phi": 32,
-   "c": 10,
-   "delta": 21,
-   "E": 40,
-   "nu": 0.3
-  }
- ],
- "terreno": {
-  "terreno_tipo": "dois taludes com berma",
-  "omega": 25,
-  "h_omega": 1.0,
-  "berma_b": 1.0,
-  "omega2": 20,
-  "h_omega2": 1.0
- },
- "q": 10,
- "D_frente": 0.5,
- "contato": {
-  "modo": "solo"
- },
- "R": 300,
- "FS": {
-  "tombamento": 1.5,
-  "deslizamento": 1.3,
-  "base": 1.5,
-  "tela": 1.5
- },
- "mu": 1,
- "gamma_f": 1.5,
- "e_adm": 0.333,
- "k_min": 0.2,
- "dorso": "reto"
+  "mu": 1,
+  "gamma_f": 1.5,
+  "e_adm": 0.333,
+  "k_min": 0.2,
+  "dorso": "reto"
 }

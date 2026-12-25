@@ -93,7 +93,7 @@ class Testes(unittest.TestCase):
         for arq, exemplo, terreno in (("geo5_6m.txt", "6m", plano), ("geo5_talude.txt", "6m", talude),
                                       ("geo5_degraus.txt", "degraus_frente", None)):
             g = B.ler_relatorio((RAIZ / "testes/ref" / arq).read_text(encoding="utf-8-sig"))
-            b = json.loads((RAIZ / f"exemplos/exemplo_{exemplo}.json").read_text(encoding="utf-8"))
+            b = json.loads((RAIZ / f"testes/casos/exemplo_{exemplo}.json").read_text(encoding="utf-8"))
             b["terreno"] = terreno or b["terreno"]
             c = C.normalizar(b)
             B.conferir_entrada(c, g)
@@ -118,7 +118,7 @@ class Testes(unittest.TestCase):
         from gabiao import conferir as V
         from gabiao.geo5 import gabion as B
         g = B.ler_relatorio((RAIZ / "testes/ref/geo5_berma.txt").read_text(encoding="utf-8-sig"))
-        c = C.normalizar(json.loads((RAIZ / "exemplos/exemplo_berma.json").read_text(encoding="utf-8")))
+        c = C.normalizar(json.loads((RAIZ / "testes/casos/exemplo_berma.json").read_text(encoding="utf-8")))
         for li in V.comparar(c, K.calcular(c), g)["linhas"]:
             if li["nome"].endswith("e/d"):
                 self.assertAlmostEqual(li["proprio"], li["geo5"], delta=.003)
@@ -142,7 +142,7 @@ class Testes(unittest.TestCase):
         from gabiao import caso as C
         from gabiao.geo5 import gabion as B
         g = B.ler_relatorio((RAIZ / "testes/ref/geo5_8blocos.txt").read_text(encoding="utf-8-sig"))
-        c = C.ler(RAIZ / "exemplos/exemplo_6m.json")
+        c = C.ler(RAIZ / "testes/casos/exemplo_6m.json")
         c["blocos"] = [{"b": b, "h": h, "a": a, "material": 1} for _, b, h, a, _ in g["blocos"]]
         r = K.calcular(c)
         for r, q in ((r, g["externa"]), (r["juntas"][0], g["juntas"][1])):
@@ -159,7 +159,7 @@ class Testes(unittest.TestCase):
         """Dez juntas de um relatório real, com e sem recuo do bloco de cima e com excentricidade dos dois sinais."""
         from gabiao.geo5 import gabion as B
         g = B.ler_relatorio((RAIZ / "testes/ref/geo5_recuos.txt").read_text(encoding="utf-8-sig"), so_juntas=True)
-        c = C.ler(RAIZ / "exemplos/exemplo_6m.json")
+        c = C.ler(RAIZ / "testes/casos/exemplo_6m.json")
         c["blocos"] = [{"b": b, "h": h, "a": a, "material": 1} for _, b, h, a, _ in g["blocos"]]
         r = K.calcular(c)["juntas"]
         self.assertEqual(sorted(g["juntas"]), [1, 2, 3, 4, 5, 10, 11, 12, 13, 14])

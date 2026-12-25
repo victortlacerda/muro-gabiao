@@ -20,7 +20,7 @@ from gabiao import calculo as K  # noqa: E402
 from gabiao.caso import ErroCaso  # noqa: E402
 from gabiao.plaxis import entrada as E, extrair as X, fluxo as F, modelo as M, plano as P, verificar as V  # noqa: E402
 
-CASO = json.loads((RAIZ / "exemplos" / "exemplo_6m.json").read_text(encoding="utf-8"))
+CASO = json.loads((RAIZ / "testes" / "casos" / "exemplo_6m.json").read_text(encoding="utf-8"))
 TERRENOS = [{"terreno_tipo": "horizontal"}, {"terreno_tipo": "inclinado sem fim", "omega": 15}, {"terreno_tipo": "inclinado e horizontal", "omega": 25, "h_omega": 2},
             {"terreno_tipo": "horizontal, inclinado e horizontal", "terreno_a": 2, "omega": 25, "h_omega": 2},
             {"terreno_tipo": "dois taludes com berma", "omega": 25, "h_omega": 1.5, "berma_b": 2, "omega2": 20, "h_omega2": 1},
