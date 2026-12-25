@@ -251,7 +251,7 @@ class Montador:
         definir(log, f, "DeformCalcType", "Safety")
         definir(log, f.Deform, "UseDefaultIterationParams", False)
         definir(log, f.Deform, "MaxSteps", p["passos_safety"])      # de novo: trocar para Safety devolve Max steps a 100
-        n = min(p["passos_safety"], 100)                 # passos guardados para a curva do ΣMsf; mais que isso só ocupa disco
+        n = min(p["passos_safety"], 40)                  # passos guardados para a curva do ΣMsf (cerca de 4 MB cada um)
         opcional(log, "MaxStepsStored", lambda: f.setproperties("MaxStepsStored", n), lambda: setattr(f, "MaxStepsStored", n))
 
     def _fase(self, anterior, ident, passos, zerar):
@@ -279,6 +279,9 @@ class Montador:
             definir(self.log, ruim[1].Deform, "ArcLengthControl", "Off")
             definir(self.log, ruim[1].Deform, "MaxLoadFractionPerStep", 0.02)
             sem_arco.add(ruim[0])
+            k = next(i for i, (n, _) in enumerate(self.fases) if n == ruim[0])
+            for _, f in self.fases[k:]:                  # a fase refeita e as que dependem dela
+                definir(self.log, f, "ShouldCalculate", True)
             self.g_i.calculate()
         for ident, f in self.fases:
             r = {"fase": ident, "ok": str(valor(getattr(f, "CalculationResult", None))) in ("1", "OK", "True"), "sem_arco": ident in sem_arco}

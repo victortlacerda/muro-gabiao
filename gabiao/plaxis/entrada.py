@@ -34,7 +34,7 @@ CAMPOS = [
     ("k_fundo", "Contorno abaixo da base", "× H", 2, "Se a ruptura encostar no limite do modelo, aumente os três valores do contorno.", None),
     ("malha", "Element distribution (Mesh)", "", "Medium", "Malha mais fina dá FS um pouco menor e demora mais. Repita com Fine para conferir.", tuple(MALHAS)),
     ("passos", "Max steps das fases", "", 1000, "Limite de passos de cada fase de construção.", None),
-    ("passos_safety", "Max steps da fase Safety", "", 300, "O ΣMsf precisa chegar a um patamar; se não chegar, o programa avisa: aumente.", None),
+    ("passos_safety", "Max steps da fase Safety", "", 100, "100 é o padrão do PLAXIS. O ΣMsf precisa chegar a um patamar; se não chegar, o programa avisa: aumente.", None),
     ("FS_global", "ΣMsf mínimo", "", 1.5, "FS global exigido. 1,5 é o da NBR 11682 para nível de segurança alto.", None),
     ("u_adm", "Deslocamento horizontal admissível", "% de H", None, "Em branco, o deslocamento é informado, mas não é verificado.", None),
 ]
