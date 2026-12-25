@@ -20,3 +20,6 @@ Servidor local (`gabiao/servidor.py`, porta 8793), `interface/`, `gabiao/fluxo.p
 
 Fora do escopo por ora: nível d'água atrás do muro, malha estendida (Mesh extension), resistência na frente e
 estabilidade global.
+
+## Programa do PLAXIS 2D (25/12/2026)
+`PROGRAMA_PLAXIS.bat`, porta 8797. Quatro casos rodados no PLAXIS real; resultados e limites em `PLAXIS.md`.
