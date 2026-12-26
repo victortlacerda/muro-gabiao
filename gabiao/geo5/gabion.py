@@ -32,6 +32,7 @@ class Tela:
     # ---------------------------------------------------------- quadros e controles
     def quadro(self, nome):
         menu, k = ("%i", INPUT[nome]) if nome in INPUT else ("%a", ANALYSIS[nome])
+        subs = []
         for _ in range(3):                         # a tecla se perde se o GEO5 ainda estiver fechando outra janela
             if not self.g._menu([menu], self.g._popup_aberto):
                 raise G.ErroGeo5(f"O menu do quadro {nome} não abriu")
@@ -40,8 +41,11 @@ class Tela:
             while time.time() - t0 < 5:
                 time.sleep(0.4)
                 self.erro()
-                subs = [c for c in self.g.main.descendants() if c.class_name().lower().startswith("tsubform") and c.is_visible()]
-                self.sub = next((c for c in subs if c.window_text().strip().lower().startswith(nome.lower()[:7])), None)
+                try:
+                    subs = [c for c in self.g.main.descendants() if c.class_name().lower().startswith("tsubform") and c.is_visible()]
+                    self.sub = next((c for c in subs if c.window_text().strip().lower().startswith(nome.lower()[:7])), None)
+                except Exception:  # noqa: BLE001   um controle deixou de existir enquanto o GEO5 trocava de quadro
+                    continue
                 if self.sub is not None:
                     time.sleep(0.5)
                     return
@@ -146,11 +150,17 @@ class Tela:
     def apagar(self, n, linha=1):
         """Apaga n linhas da tabela do quadro aberto, sempre na mesma posição."""
         for _ in range(n):
-            self.marcar(linha)
-            self.ctrl("TEnvSelectionGrid")[0].type_keys("{DELETE}", set_foreground=True)
-            time.sleep(0.6)
-            q = self.g._visivel("TMsgBox")
-            if q is None or not self.g._responder(q, ("Yes",)):
+            for _ in range(3):                     # com o computador carregado, a pergunta demora ou a tecla se perde
+                self.marcar(linha)
+                self.ctrl("TEnvSelectionGrid")[0].type_keys("{DELETE}", set_foreground=True)
+                try:
+                    q = self.dialogo("TMsgBox", 5)
+                except G.ErroGeo5:
+                    continue
+                time.sleep(0.5)
+                if self.g._responder(q, ("Yes",)):
+                    break
+            else:
                 raise G.ErroGeo5("O Gabion não apagou as linhas que vêm no projeto novo")
             time.sleep(0.6)
 

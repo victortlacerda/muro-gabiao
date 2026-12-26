@@ -71,6 +71,9 @@ class Tratador(BaseHTTPRequestHandler):
             return self._enviar((INTERFACE / nome).read_bytes(), TIPOS[Path(nome).suffix])
         if u.path.startswith("/otimizador/"):
             return servico.get(self, u.path)
+        if u.path == "/slide_global.js":
+            import slide_global                   # só aqui: o outro programa usa este servidor e não precisa do módulo
+            return self._enviar(slide_global.tela(), "text/javascript")
         if u.path == "/api/exemplos":
             return self._json([{"nome": p.stem, "caso": json.loads(p.read_text(encoding="utf-8"))} for p in sorted(EXEMPLOS.glob("*.json"))])
         if u.path == "/api/estado":
@@ -91,6 +94,10 @@ class Tratador(BaseHTTPRequestHandler):
                 return servico.post(self, u, d)
             if u == "/api/calcular":
                 return self._json(calcular(d["caso"]))
+            if u == "/api/slide_global":
+                import slide_global
+                from . import para_slide
+                return self._json(slide_global.atender(d, para_slide, fluxo.RESULTADOS))
             if u == "/api/vista3d":
                 return self._json({"svg": desenho.vista3d(C.normalizar(d["caso"]), float(d["yaw"]), float(d["pitch"]))})
             if u == "/api/rodar":

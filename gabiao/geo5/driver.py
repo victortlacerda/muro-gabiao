@@ -254,11 +254,15 @@ class Geo5:
         conf = self.app.window(title_re="Confirmar.*|Confirm.*", class_name="#32770", visible_only=True)
         if conf.exists(timeout=1):   # arquivo já existe: substituir
             self._responder(conf, ("Sim", "&Sim", "Yes", "&Yes"))
-        t0 = time.time()
+        t0 = clique = time.time()
         while time.time() - t0 < 30:
             try:
                 if not dlg.is_visible():
                     break
+                if time.time() - clique > 6 and dlg.is_enabled():      # o clique em Abrir/Salvar se perdeu: repete
+                    clique = time.time()
+                    campo.set_edit_text(str(Path(caminho).resolve()))
+                    ok[0].click()
             except Exception:  # noqa: BLE001
                 break
             time.sleep(0.5)
