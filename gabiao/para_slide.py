@@ -136,6 +136,9 @@ def dados(caso, op, respostas):
         mats[f"G{i}"] = k
     if op["corpo"] != "infinita" and op["passar"] == "sob o muro":
         avisos.append("Nesta busca só entram superfícies por baixo do muro. Para ver as que cortam os gabiões, escolha \"todas\" em Superfícies analisadas.")
+    if op["corpo"] == "pedra" and op["passar"] == "todas":
+        avisos.append("Só a pedra, sem coesão, com todas as superfícies: o FS mínimo costuma ser uma casca fina na face do muro, que a tela segura na obra. "
+                      "Para esta busca, use \"pedra e tela\".")
     return {"nome": c["nome"], "avisos": avisos, "H": yt - yr, "topo": 0.0, "pe": (xp, yp - yt), "tras": (xr, yr - yt), "superficie": des(sup),
             "muro": [{"material": f"G{b['material']}", "pts": des(q)} for b, q in zip(c["blocos"], corpo)], "trechos": [], "materiais": mats,
             "camadas": [{"material": f"S{i}", "y_base": -z1} for i, (_, z1, _) in enumerate(K.camadas_z(c), 1)], "na": na, "gamma_w": GAMMA_W,
