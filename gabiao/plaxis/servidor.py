@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .. import calculo, desenho, memoria
 from .. import caso as C
+from ..otimizador import servico
 from ..servidor import EXEMPLOS, INTERFACE, TIPOS, Tratador
 from . import desenho as DP
 from . import entrada, fluxo, modelo, verificar
@@ -55,8 +56,10 @@ class TratadorPlaxis(Tratador):
             return self.send_error(403)
         u = urlparse(self.path)
         nome = "plaxis.html" if u.path == "/" else u.path[1:]
-        if nome in ("plaxis.html", "app.js", "plaxis.js", "terrenos.js", "cotas.js", "estilo.css"):
+        if nome in ("plaxis.html", "app.js", "plaxis.js", "terrenos.js", "otimizador.js", "cotas.js", "estilo.css"):
             return self._enviar((INTERFACE / nome).read_bytes(), TIPOS[Path(nome).suffix])
+        if u.path.startswith("/otimizador/"):
+            return servico.get(self, u.path)
         if u.path == "/api/exemplos":
             return self._json([{"nome": p.stem, "caso": json.loads(p.read_text(encoding="utf-8"))} for p in sorted(EXEMPLOS.glob("*.json"))])
         if u.path == "/api/plaxis":
@@ -76,6 +79,8 @@ class TratadorPlaxis(Tratador):
         try:
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             u = urlparse(self.path).path
+            if u.startswith("/otimizador/"):
+                return servico.post(self, u, d)
             if u == "/api/calcular":
                 return self._json(calcular(d["caso"]))
             if u == "/api/vista3d":

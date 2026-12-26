@@ -23,3 +23,7 @@ estabilidade global.
 
 ## Programa do PLAXIS 2D (25/12/2026)
 `PROGRAMA_PLAXIS.bat`, porta 8797. Quatro casos rodados no PLAXIS real; resultados e limites em `PLAXIS.md`.
+
+## Otimizador (26/12/2026)
+Aba opcional nos dois programas (`gabiao/otimizador/`). A ruptura sob a base usa `plaxis/plano.py`: recusa os muros antigos de `testes/casos`, que passavam no
+cálculo manual e deram ΣMsf 1,087 e 1,355 no PLAXIS. As opções que ele gera ainda não foram rodadas no PLAXIS nem no GEO5.

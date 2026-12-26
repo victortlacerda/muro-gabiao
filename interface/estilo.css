@@ -33,3 +33,10 @@ button.principal{background:#1d4ed8;border-color:#1d4ed8;color:#fff}button:disab
 /* programa do PLAXIS */
 .campo-plaxis { border-bottom: 1px solid #f0f1f3; padding: 3px 0; } .campo-plaxis .dica { margin: 0 0 4px; }
 input.largo { width: 420px; max-width: 100%; } h3 { font-size: 13.5px; margin: 10px 0 4px; }
+
+/* otimizador (aba opcional) */
+.abas { background: #1f2937; padding: 0 20px; display: flex; gap: 4px; } .abas button { border: none; border-radius: 4px 4px 0 0; background: #374151; color: #fff; }
+.abas button.ativa { background: #f3f4f6; color: #1f2937; font-weight: 600; } main.uma { grid-template-columns: minmax(0, 1fr); gap: 0; }
+td.texto, th.texto { text-align: left; min-width: 180px; } label.lado { display: inline; font-size: 14px; } .cobre { font-size: 13px; margin: 6px 0; }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; } .cartao { border: 1px solid #d1d5db; border-radius: 6px; padding: 10px 12px; font-size: 13px; }
+.cartao h3 { font-size: 15px; margin: 0; } .cartao p { margin: 5px 0; } summary { cursor: pointer; color: #1d4ed8; }

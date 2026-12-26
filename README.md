@@ -32,3 +32,17 @@ os mesmos terrenos e os mesmos arquivos de caso, com os campos do PLAXIS a mais.
 Sem a interface: `python programa_plaxis.py --caso exemplos/exemplo_6m.json` (`--so-calculo` não usa o PLAXIS).
 Testes sem o PLAXIS: `python testes/teste_plaxis.py`. No PLAXIS real: `python testes/reais/plaxis_real.py`.
 Mapa do código e regras: `PLAXIS.md`.
+
+## Otimizador (aba opcional nos dois programas)
+
+Módulo separado: `gabiao/otimizador/` e `interface/otimizador.js`. Sem abrir a aba, o programa funciona igual.
+
+Você define as faixas (altura da caixa, base, topo, avanço na frente, degrau da frente e α). O programa monta os muros, verifica cada um e
+mostra a fronteira entre consumo e folga, com três destaques: econômica (menor consumo), equilibrada (onde gastar mais deixa de render) e
+conservadora (maior folga). "Usar este muro" leva a opção escolhida para a aba Muro. O relatório da comparação abre em outra página.
+
+* Folga = menor valor de (obtido / exigido − 1) entre todas as verificações. Equilibrada: ponto da fronteira mais afastado da reta entre as pontas.
+* Verifica o cálculo manual e, com c e tan φ divididos pelo mesmo fator, a ruptura do solo sob a base, as juntas e o plano que corta os gabiões.
+* Não verifica: ruptura profunda (estabilidade global), camada fraca abaixo da camada da base, deslocamentos, água e sismo. Confirme o muro escolhido na
+  análise completa.
+* Um só material no muro todo; cada muro tem caixas de uma só altura. Limite de 4.000 muros por busca. Testes: `python testes/teste_otimizador.py`.
