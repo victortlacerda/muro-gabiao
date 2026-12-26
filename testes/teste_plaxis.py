@@ -148,6 +148,19 @@ class Contas(unittest.TestCase):
         c3 = E.normalizar(b)
         self.assertAlmostEqual(P.talude(c3, M.geometria(c3))["FS"], math.tan(math.radians(30)) / math.tan(math.radians(25)), delta=1e-3)
 
+    def test_juntas_reduzidas(self):
+        """Equilíbrio na junta no FS achado; bloco de cima mais largo e mais pesado dá FS maior."""
+        c = E.normalizar(caso(plaxis={}))
+        js = P.juntas(c, M.geometria(c))
+        self.assertEqual([j["junta"] for j in js], [1, 2, 3, 4, 5])
+        for j in js:
+            self.assertAlmostEqual(j["FS"], (j["N"] * j["tan"] + j["cL"]) / j["T"], delta=1e-3)
+        larga = copy.deepcopy(CASO)
+        for b in larga["blocos"]:
+            b["b"] += 1
+        c2 = E.normalizar({**larga, "plaxis": {}})
+        self.assertGreater(P.juntas(c2, M.geometria(c2))[-1]["FS"], js[-1]["FS"])
+
     def test_ruptura_local(self):
         self.assertTrue(V.ruptura_local([(min(k, 5), 1.5) for k in range(20)]))
         self.assertFalse(V.ruptura_local([(k, 1.5) for k in range(20)]))

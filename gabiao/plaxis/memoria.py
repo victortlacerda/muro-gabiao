@@ -196,6 +196,16 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
              f"{br(fu['qu'], 1)} kPa;  N/B' = {br(fu['N'] / fu['Bl'], 1)} kPa")
         if fu["FS"] < p["FS_global"]:
             d.p(f"<b>Este FS é menor que o ΣMsf mínimo de {br(p['FS_global'])}: o solo sob a base pode romper.</b> O que mais aumenta a resistência é alargar o primeiro bloco para a frente do muro.")
+    ju = plano.juntas(c, geo)
+    if ju:
+        d.h2("Deslizamento nas juntas com a resistência reduzida")
+        d.p("Terceira conferência independente do ΣMsf. O que está acima de cada junta escorrega sobre ela, com o mesmo FS dividindo as resistências do solo, das costas e da junta "
+            "(fator de Davis com ψ = 0 na junta).")
+        d.eq("FS = (N·tan φ<sub>j</sub>* + c<sub>j</sub>*·L)/T")
+        d.tab("Juntas com a resistência reduzida", ["Junta", "E (kN/m)", "N (kN/m)", "T (kN/m)", "FS"], [[j["junta"], br(j["E"], 1), br(j["N"], 1), br(j["T"], 1), br(j["FS"])] for j in ju])
+        pj = min(ju, key=lambda j: j["FS"])
+        if pj["FS"] < p["FS_global"]:
+            d.p(f"<b>A junta {pj['junta']} tem FS menor que o ΣMsf mínimo de {br(p['FS_global'])}: a parte de cima do muro pode escorregar.</b> O que mais ajuda é alargar os blocos acima dela.")
     ta = plano.talude(c, geo)
     if ta:
         d.h2("Talude atrás do muro")

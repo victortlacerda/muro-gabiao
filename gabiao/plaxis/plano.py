@@ -1,4 +1,4 @@
-"""Conferências independentes do ΣMsf: plano dos gabiões (calcular), capacidade de carga da fundação (fundacao) e talude atrás do muro (talude).
+"""Conferências independentes do ΣMsf: plano dos gabiões (calcular), capacidade de carga da fundação (fundacao), juntas (juntas) e talude atrás do muro (talude).
 
 Plano inclinado que corta os gabiões, por equilíbrio limite.
 
@@ -183,6 +183,55 @@ def fundacao(c, geo):
         lo, hi = (F, hi) if estado(F)["sobra"] > 0 else (lo, F)
     e = estado(lo)
     return {"FS": lo, "solo": s["nome"], **e} if "N" in e else None
+
+
+def juntas(c, geo):
+    """Deslizamento em cada junta com o FS que divide c e tan φ, como na fase Safety: [{"junta", "FS", "N", "T", "E"}].
+
+    O empuxo ativo age na vertical do ponto mais atrás da parte de cima, com o atrito δ da primeira camada; ψ = 0 na junta."""
+    bl, yt = geo["blocos"], geo["contorno"][3] + 1
+    ff = geo["fases"].index("terra na frente do muro") + 1 if "terra na frente do muro" in geo["fases"] else -1
+    solos = []
+    for r in geo["regioes"]:
+        if r["tipo"] != "bloco" and r["fase"] not in (0, ff):
+            m = c["camadas"][r["mat"]]
+            k, t = davis(m["phi"], m["psi"])
+            solos.append((Polygon(r["pts"]), m["gamma"], k * m["c_modelo"], t))
+    dlt, out = davis(c["camadas"][0]["delta"], 0)[1], []
+    for k in range(1, len(bl)):
+        (ax, ay), (bx, by) = bl[k][0], bl[k][1]
+        al, L, xb = math.atan2(by - ay, bx - ax), math.dist(bl[k][0], bl[k][1]), max(q[0] for b in bl[k:] for q in b)
+        phi = c["gabioes"][c["blocos"][k - 1]["material"] - 1]["phi_junta"]
+        kj, tj = davis(phi, 0)
+        cj = kj * c["plaxis"]["c_junta"]
+        W = sum(Polygon(b).area * c["materiais"][z["material"] - 1]["gamma"] for b, z in zip(bl[k:], c["blocos"][k:]))
+        W += _areas(solos, box(ax, by, xb, yt)) + c["q"] * sum(max(min(b[0], xb) - max(a[0], ax), 0) for a, b in geo["cargas"])
+        cu = []
+        for th in np.radians(np.arange(20, 84, 2.0)):
+            f = (xb + (yt - by) / math.tan(th), yt)
+            cunha, raio = Polygon([(xb, by), f, (xb, yt)]), LineString([(xb, by), f])
+            ls = [(raio.intersection(q).length, cc, tt) for q, _, cc, tt in solos if q.intersects(raio)]
+            comp = sum(x[0] for x in ls)
+            if comp > 1e-6:
+                w = _areas(solos, cunha) + c["q"] * sum(max(min(b[0], xb + comp * math.cos(th)) - max(a[0], xb), 0) for a, b in geo["cargas"])
+                cu.append((th, w, sum(x[0] * x[1] for x in ls), sum(x[0] * x[2] for x in ls) / comp))
+        if not cu:
+            continue
+        th, w, cl, tg = np.array(cu).T
+
+        def forcas(F):
+            f, dl = np.arctan(tg / F), math.atan(dlt / F)
+            P = max(0.0, float(((w * np.sin(th - f) - cl / F * np.cos(f)) / np.cos(th - f - dl)).max()))
+            V, H = W + P * math.sin(dl), P * math.cos(dl)
+            return V * math.cos(al) - H * math.sin(al), V * math.sin(al) + H * math.cos(al), P
+        lo, hi = 0.05, 20.0
+        for _ in range(40):
+            F = (lo + hi) / 2
+            N, T, _P = forcas(F)
+            lo, hi = (F, hi) if (N * tj + cj * L) / F > T else (lo, F)
+        N, T, P = forcas(lo)
+        out.append({"junta": k, "FS": lo, "N": N, "T": T, "E": P, "tan": tj, "cL": cj * L})
+    return out
 
 
 def talude(c, geo):
