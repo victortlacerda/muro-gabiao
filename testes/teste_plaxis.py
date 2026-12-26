@@ -128,6 +128,26 @@ class Contas(unittest.TestCase):
         self.assertGreater(P.calcular(forte, M.geometria(forte))["FS"], r["FS"])
         self.assertIsNone(P.calcular(E.normalizar(caso(plaxis={"modelo_gabiao": "Linear Elastic"})), None))
 
+    def test_fundacao_e_talude(self):
+        """Capacidade de carga: a carga iguala a resistência no FS achado, com N_q e N_c da tabela (φ = 30°: 18,40 e 30,14)."""
+        c = E.normalizar(caso(plaxis={}))
+        g = M.geometria(c)
+        f = P.fundacao(c, g)
+        self.assertAlmostEqual(f["qu"] * f["Bl"], f["N"], delta=1e-3 * f["N"])
+        Nq = math.exp(math.pi * math.tan(math.radians(30))) * 3
+        self.assertAlmostEqual(Nq, 18.40, 2)
+        t = math.radians(f["phi"])
+        self.assertAlmostEqual(f["Nc"], (math.exp(math.pi * math.tan(t)) * math.tan(math.pi / 4 + t / 2) ** 2 - 1) / math.tan(t), 6)
+        self.assertAlmostEqual(f["FS"], 1.21, delta=0.02)                       # as rodadas reais deram 1,22 com a mesma base
+        larga = copy.deepcopy(CASO)
+        larga["blocos"][0]["b"] += 1.5
+        c2 = E.normalizar({**larga, "plaxis": {}})
+        self.assertGreater(P.fundacao(c2, M.geometria(c2))["FS"], f["FS"])
+        self.assertIsNone(P.talude(c, g))
+        b = json.loads((RAIZ / "testes" / "casos" / "exemplo_berma.json").read_text(encoding="utf-8"))
+        c3 = E.normalizar(b)
+        self.assertAlmostEqual(P.talude(c3, M.geometria(c3))["FS"], math.tan(math.radians(30)) / math.tan(math.radians(25)), delta=1e-3)
+
     def test_ruptura_local(self):
         self.assertTrue(V.ruptura_local([(min(k, 5), 1.5) for k in range(20)]))
         self.assertFalse(V.ruptura_local([(k, 1.5) for k in range(20)]))

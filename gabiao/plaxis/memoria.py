@@ -182,6 +182,27 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
         if pl["FS"] < p["FS_global"]:
             d.p(f"<b>Este FS é menor que o ΣMsf mínimo de {br(p['FS_global'])}: o próprio gabião pode romper em diagonal.</b> O que mais aumenta a resistência é alargar os blocos de baixo, "
                 "usar tela com R<sub>t</sub> maior ou uma caixa mais baixa, ou comprovar φ e ψ maiores para a pedra.")
+    fu = plano.fundacao(c, geo)
+    if fu:
+        d.h2("Capacidade de carga da fundação")
+        d.p("Segunda conferência independente do ΣMsf. O mesmo FS divide c' e tan φ' do reaterro, do contato e do solo de fundação, até a carga da base igualar a capacidade "
+            "de carga (EN 1997-1, anexo D), com o fator de Davis. O empuxo ativo age na vertical do pé de trás, com o atrito δ."
+            + (" A terra da frente não entra nesta conta." if geo["tem_frente"] else ""))
+        d.eq("q<sub>u</sub> = c·N<sub>c</sub>·i<sub>c</sub>·b<sub>c</sub> + 0,5·γ·B'·N<sub>γ</sub>·i<sub>γ</sub>·b<sub>γ</sub>;  B' = B − 2|e|;  q<sub>u</sub>·B' = N")
+        d.eq(f"FS = {br(fu['FS'])}: E = {br(fu['E'], 1)} kN/m; N = {br(fu['N'], 1)} kN/m; T = {br(fu['T'], 1)} kN/m; e = {br(fu['e'])} m; B' = {br(fu['Bl'])} m")
+        d.eq(f"{html.escape(fu['solo'])}, já reduzido: c = {br(fu['c'])} kPa; φ = {br(fu['phi'], 1)}°; N<sub>c</sub> = {br(fu['Nc'], 1)}; N<sub>γ</sub> = {br(fu['Ng'], 1)}; "
+             f"i<sub>c</sub> = {br(fu['ic'])}; i<sub>γ</sub> = {br(fu['ig'])}; b<sub>c</sub> = {br(fu['bc'])}; b<sub>γ</sub> = {br(fu['bg'])}")
+        d.eq(f"q<sub>u</sub> = {br(fu['c'])}·{br(fu['Nc'], 1)}·{br(fu['ic'])}·{br(fu['bc'])} + 0,5·{br(fu['gamma'], 1)}·{br(fu['Bl'])}·{br(fu['Ng'], 1)}·{br(fu['ig'])}·{br(fu['bg'])} = "
+             f"{br(fu['qu'], 1)} kPa;  N/B' = {br(fu['N'] / fu['Bl'], 1)} kPa")
+        if fu["FS"] < p["FS_global"]:
+            d.p(f"<b>Este FS é menor que o ΣMsf mínimo de {br(p['FS_global'])}: o solo sob a base pode romper.</b> O que mais aumenta a resistência é alargar o primeiro bloco para a frente do muro.")
+    ta = plano.talude(c, geo)
+    if ta:
+        d.h2("Talude atrás do muro")
+        d.p("Deslizamento raso do trecho mais íngreme do terreno, sem contar a coesão. Este FS não depende do muro.")
+        d.eq(f"FS = tan φ'/tan β = tan {br(ta['phi'], 1)}°/tan {br(ta['beta'], 1)}° = {br(ta['FS'])}")
+        if ta["FS"] < p["FS_global"] and not ta["coesao"]:
+            d.p(f"<b>Este FS é menor que o ΣMsf mínimo de {br(p['FS_global'])}: nenhum muro resolve; o talude precisa ser mais suave.</b>")
     d.h2("Cálculo analítico de apoio")
     d.p("Equilíbrio limite com o empuxo ativo de Coulomb no dorso retilíneo, para comparar com o PLAXIS. Não substitui os resultados acima.")
     d.tab("Quadro do cálculo analítico", ["Verificação", "Calculado", "Exigido", "Situação"], [[a, b_, e, _sit(s)] for a, b_, e, s in MA.quadro(r)])
@@ -195,6 +216,7 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
       "<p>BERGADO, D. T. et al. The interaction mechanism and behavior of hexagonal wire mesh reinforced embankment with silty sand backfill on soft clay. <b>Computers and Geotechnics</b>, v. 30, p. 517-534, 2003.</p>"
       "<p>BOLTON, M. D. The strength and dilatancy of sands. <b>Géotechnique</b>, v. 36, n. 1, p. 65-78, 1986.</p>"
       "<p>DAVIS, E. H. Theories of plasticity and the failure of soil masses. In: LEE, I. K. (ed.). <b>Soil mechanics</b>: selected topics. London: Butterworths, 1968. p. 341-380.</p>"
+      "<p>EUROPEAN COMMITTEE FOR STANDARDIZATION. <b>EN 1997-1</b>: Eurocode 7: geotechnical design: part 1: general rules. Brussels, 2004. Annex D.</p>"
       "<p>GRODECKI, M. Gabion retaining wall stability: a case study. <b>Technical Transactions</b>, n. 2025/016, 2025. Disponível em: https://doi.org/10.37705/TechTrans/e2025016.</p>"
       "<p>BENTLEY SYSTEMS. <b>PLAXIS 2D</b>: Reference Manual; Material Models Manual.</p></body></html>")
     return "".join(d.o)

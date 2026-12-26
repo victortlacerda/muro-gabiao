@@ -1,4 +1,6 @@
-"""Conferência independente do ΣMsf: plano inclinado que corta os gabiões, por equilíbrio limite.
+"""Conferências independentes do ΣMsf: plano dos gabiões (calcular), capacidade de carga da fundação (fundacao) e talude atrás do muro (talude).
+
+Plano inclinado que corta os gabiões, por equilíbrio limite.
 
 O plano sai da face da frente e chega às costas do muro. Acima dele andam os blocos, o reaterro sobre os degraus e a sobrecarga até a
 vertical do ponto de saída; nessa vertical age o empuxo ativo horizontal, achado por cunhas de tentativa. O FS divide c e tan φ, como a
@@ -10,6 +12,8 @@ import math
 
 import numpy as np
 from shapely.geometry import LineString, Polygon, box
+
+from .. import calculo as K
 
 
 def davis(phi, psi):
@@ -101,3 +105,91 @@ def calcular(c, geo, n=24):
             _, P, N, T = sobra(lo)
             melhor = {"FS": lo, "a": (a.x, a.y), "b": (b.x, b.y), "alfa": math.degrees(al), "W": W, "P": P, "N": N, "T": T, "cL": cL, "tan": tg, "L": lb}
     return melhor
+
+
+def fundacao(c, geo):
+    """FS que divide c e tan φ (com o fator de Davis) até a base romper o solo de fundação: EN 1997-1, anexo D, com carga inclinada e excêntrica.
+
+    O empuxo ativo age na vertical do pé de trás, com o atrito δ da primeira camada. A terra da frente não conta."""
+    s = K.solo_da_base(c, geo["H"])
+    k, t = davis(s["phi"], s["psi"])
+    cb, gb = k * s["c_modelo"], s["gamma"]
+    ff = geo["fases"].index("terra na frente do muro") + 1 if "terra na frente do muro" in geo["fases"] else -1
+    b0 = geo["blocos"][0]
+    (ax, ay), (bx, by) = b0[0], b0[1]
+    B, al, xb, yt = math.dist(b0[0], b0[1]), math.atan2(by - ay, bx - ax), max(q[0] for q in b0), geo["contorno"][3] + 1
+    solos, W, Mw = [], 0.0, 0.0
+    for r in geo["regioes"]:
+        q = Polygon(r["pts"])
+        if r["tipo"] == "bloco":
+            peso, parte = c["materiais"][r["mat"]]["gamma"], q
+        elif r["fase"] in (0, ff):
+            continue
+        else:
+            m = c["camadas"][r["mat"]]
+            kk, tt = davis(m["phi"], m["psi"])
+            solos.append((q, m["gamma"], kk * m["c_modelo"], tt))
+            peso, parte = m["gamma"], q.intersection(box(ax, by, xb, yt))
+        if parte.area > 1e-9:
+            W, Mw = W + parte.area * peso, Mw + parte.area * peso * (parte.centroid.x - ax)
+    for a, b in geo["cargas"]:
+        x1, x2 = max(a[0], ax), min(b[0], xb)
+        if x2 > x1:
+            W, Mw = W + c["q"] * (x2 - x1), Mw + c["q"] * (x2 - x1) * ((x1 + x2) / 2 - ax)
+    ys, cunhas = np.linspace(by, geo["terreno"][0][1], 9)[:-1], []
+    for y in ys:                                          # empuxo acumulado em várias profundidades: dá o braço
+        cu = []
+        for th in np.radians(np.arange(26, 82, 3.0)):
+            f = (xb + (yt - y) / math.tan(th), yt)
+            cunha, raio = Polygon([(xb, y), f, (xb, yt)]), LineString([(xb, y), f])
+            ls = [(raio.intersection(q).length, cc, tt) for q, _, cc, tt in solos if q.intersects(raio)]
+            comp = sum(x[0] for x in ls)
+            if comp > 1e-6:
+                w = _areas(solos, cunha) + c["q"] * sum(max(min(b[0], xb + comp * math.cos(th)) - max(a[0], xb), 0) for a, b in geo["cargas"])
+                cu.append((th, w, sum(x[0] * x[1] for x in ls), sum(x[0] * x[2] for x in ls) / comp))
+        cunhas.append(np.array(cu))
+    dlt = davis(c["camadas"][0]["delta"], 0)[1]
+
+    def estado(F):
+        dl, Ps = math.atan(dlt / F), []
+        for cu in cunhas:
+            if not len(cu):
+                Ps.append(0.0)
+                continue
+            th, w, cl, tg = cu.T
+            f = np.arctan(tg / F)
+            Ps.append(max(0.0, float(((w * np.sin(th - f) - cl / F * np.cos(f)) / np.cos(th - f - dl)).max())))
+        P, yy, PP = Ps[0], [*ys, geo["terreno"][0][1]], [*Ps, 0.0]
+        M = sum((PP[i] - PP[i + 1]) * ((yy[i] + yy[i + 1]) / 2 - ay) for i in range(len(Ps)))
+        V, H = W + P * math.sin(dl), P * math.cos(dl)
+        N, T = V * math.cos(al) - H * math.sin(al), V * math.sin(al) + H * math.cos(al)
+        xr = (Mw + P * math.sin(dl) * (xb - ax) - M * math.cos(dl)) / N
+        Bl = min(2 * xr, 2 * (B - xr))
+        if Bl <= 0:
+            return {"sobra": -1.0}
+        tp, cc = max(t / F, 1e-4), cb / F
+        f = math.atan(tp)
+        Nq = math.exp(math.pi * tp) * math.tan(math.pi / 4 + f / 2) ** 2
+        Nc, Ng = (Nq - 1) / tp, 2 * (Nq - 1) * tp
+        r = max(0.0, 1 - T / (N + Bl * cc / tp))
+        bq = (1 - abs(al) * tp) ** 2
+        ic, bc = r ** 2 - (1 - r ** 2) / (Nc * tp), bq - (1 - bq) / (Nc * tp)
+        qu = cc * Nc * ic * bc + 0.5 * gb * Bl * Ng * r ** 3 * bq
+        return {"sobra": qu * Bl - N, "N": N, "T": T, "E": P, "W": W, "B": B, "e": B / 2 - xr, "Bl": Bl, "qu": qu, "Nc": Nc, "Ng": Ng,
+                "ic": ic, "ig": r ** 3, "bc": bc, "bg": bq, "c": cc, "phi": math.degrees(f), "gamma": gb}
+    lo, hi = 0.05, 20.0
+    for _ in range(40):
+        F = (lo + hi) / 2
+        lo, hi = (F, hi) if estado(F)["sobra"] > 0 else (lo, F)
+    e = estado(lo)
+    return {"FS": lo, "solo": s["nome"], **e} if "N" in e else None
+
+
+def talude(c, geo):
+    """Trecho mais íngreme que sobe atrás do muro: FS do deslizamento raso, tan φ'/tan β, sem contar a coesão. None se não sobe."""
+    ter = geo["terreno"]
+    b = max((math.atan2(q[1] - p[1], q[0] - p[0]) for p, q in zip(ter, ter[1:]) if q[0] > p[0]), default=0)
+    if b < math.radians(0.5):
+        return None
+    m = c["camadas"][0]
+    return {"FS": math.tan(math.radians(m["phi"])) / math.tan(b), "beta": math.degrees(b), "phi": m["phi"], "coesao": m["c"] > 0}

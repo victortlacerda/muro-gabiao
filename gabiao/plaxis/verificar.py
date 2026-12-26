@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from .. import calculo as K
+from . import plano
 
 
 def integrar(perfil):
@@ -109,6 +110,10 @@ def verificar(c, info, lido):
     if out["local"]:
         out["avisos"].append("No patamar do ΣMsf o topo do muro parou de andar: o que rompeu foi um pedaço de solo longe do muro, em geral a borda de um talude ou da "
                              "sobrecarga. O ΣMsf mostrado é o dessa ruptura; o do muro é maior. Confira na figura do mecanismo.")
+    ta = plano.talude(c, geo)
+    if ta and ta["FS"] < p["FS_global"] and not ta["coesao"]:
+        out["avisos"].append(f"O talude atrás do muro tem FS próprio de {ta['FS']:.2f} (tan φ'/tan β), menor que o ΣMsf mínimo. ".replace(".", ",", 1) +
+                             "Mudar o muro não resolve: suavize o talude.")
     if lido["faltou"]:
         out["avisos"].append("Resultados que o programa não conseguiu ler no Output: " + "; ".join(lido["faltou"]) + ".")
     sit = [s for *_, s in quadro(c, out)]
