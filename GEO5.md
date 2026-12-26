@@ -12,6 +12,9 @@ project` (solos, camadas, sobrecarga e a configuração Brasil). O resto é digi
 - Bearing cap.: os campos só ficam ativos depois que o quadro Verification foi aberto.
 - Dimensioning: uma análise por junta (botão "+"); sem isso o relatório traz só a junta 1.
 - Terrain: figura 2 (talude sem fim, 1:s) ou figura 11 (pontos; z negativo sobe).
+- "Design principles were not met! Correct the geometry input!" aparece ao abrir Verification: recusou recuo de 1,00 m sobre caixas de 0,50 m
+  e aceitou 0,50 m sobre 0,50 m e 1,00 m sobre 1,00 m. A regra não está na ajuda. O texto do aviso é desenhado; a imagem fica em
+  `geo5_mensagem.png`, na pasta do resultado.
 - A digitação precisa da tela do Windows ativa: com a tela bloqueada, dá "There is no active desktop".
 
 ## Regras medidas nos relatórios (testes em `testes/ref`)
@@ -33,6 +36,9 @@ project` (solos, camadas, sobrecarga e a configuração Brasil). O resto é digi
 - Talude, berma e talude, medições do app do muro de gravidade (φ 30°, δ 0, q 0, H 6 m; empuxo em kN/m, GEO5 e este programa):
   segundo talude mais suave, 146,5 e 147,3 (ligação por reta); outro caso, 137,8 e 140,8; taludes de mesma inclinação, 141,5 e
   143,0 (sem ligação, só a envoltória). Segundo talude mais íngreme que o primeiro: sem medição; o programa faz a ligação.
+- Exemplo da berma: o GEO5 usa 386,75 kN/m de peso na base e declara 23,00 m³/m (391 kN/m). Falta a faixa de 0,50 m do bloco 1 atrás do bloco 2;
+  o FS muda até 1,2%. No exemplo de 6 m, em que o bloco 1 não passa do bloco 2 atrás, o peso é igual.
+- Resultante atrás do centro da base (e negativo): o GEO5 usa e = 0; este programa usa |e|, com tensão na base maior, a favor da segurança.
 - Pontos do terreno alinhados contam como uma reta só.
 - Terreno que desce logo atrás do muro com degraus atrás: conferido com a cunha de tentativa de Coulomb (24 casos, até 2%); a
   terra sobre os degraus entra na altura, porque o dorso de cálculo sai da crista. Não comparado com o GEO5 nesse formato.

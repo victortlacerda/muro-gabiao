@@ -15,12 +15,22 @@ Código em `gabiao/plaxis/`: `entrada.py` (campos e conferência), `modelo.py` (
 
 ## Conferido no PLAXIS 2D 2024.2 real (25/12/2026)
 
-| Caso | ΣMsf no PLAXIS | Plano inclinado (`plano.py`) | Como rompe |
-|---|---|---|---|
-| `exemplo_6m` | 1,087 | 1,09 | plano que corta os gabiões de baixo, da frente às costas |
-| `exemplo_degraus_frente` | 1,355 | 1,46 | o muro inteiro escorrega na base (o plano dos gabiões não governa) |
-| `exemplo_berma` | rompe na sobrecarga (LogInfo 101) | 0,93 | sem figura: a fase não terminou |
-| berma com blocos de 6; 5,5; 4,5; 3,5; 2,5; 1,5 m | 1,18 a 1,22 (oscila) | 1,14 | plano que corta os gabiões |
+| Caso | ΣMsf no PLAXIS | Plano dos gabiões | Fundação | Junta mais fraca | Como rompe |
+|---|---|---|---|---|---|
+| `exemplos/exemplo_6m` | 1,576 | 1,82 | 1,55 | 1,60 | fundação sob a ponta da base |
+| `exemplos/exemplo_berma` | 1,687 | 2,08 | 1,54 | 1,55 | fundação sob a ponta da base |
+| `exemplos/exemplo_degraus_frente` | 1,716 | 2,03 | 1,64 | 1,46 | os blocos acima da base avançam com a cunha de solo |
+
+O menor dos três valores ficou de 2% a 15% abaixo do ΣMsf nestes casos (contas em `plano.py`). Formas anteriores, que não atendiam:
+
+| Caso | ΣMsf no PLAXIS | Plano dos gabiões | Fundação | O que mandou |
+|---|---|---|---|---|
+| `testes/casos/exemplo_6m` (caixas de 1,00 m, base 3,5 m) | 1,087 | 1,09 | 1,21 | plano que corta os gabiões |
+| o mesmo, com caixas de 0,50 m | 1,220 | 1,54 | 1,21 | fundação |
+| `testes/casos/exemplo_degraus_frente` (base 3,5 m) | 1,355 | 1,46 | 1,21 | o muro inteiro escorrega na base |
+| `testes/casos/exemplo_berma` (talude de 25°) | rompe na sobrecarga (LogInfo 101) | 0,93 | 1,17 | gabiões |
+| berma com base de 5,0 m e talude de 25° | pico de 1,35, depois 1,24 a 1,30 | 1,59 | 1,24 | o talude: tan 30°/tan 25° = 1,24 |
+| berma com base de 7,0 m, talude de 18° e topo de 1,0 m | 1,450 | 1,81 | 1,54 | o topo escorrega na junta (conta: 1,28) |
 
 Equilíbrio do muro com as forças lidas nas Interfaces: a sobra é de no máximo 3% da reação da base.
 

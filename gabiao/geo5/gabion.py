@@ -25,8 +25,8 @@ ANALYSIS = {"Verification": 1, "Bearing cap.": 2, "Dimensioning": 3}
 
 
 class Tela:
-    def __init__(self, g):
-        self.g = g
+    def __init__(self, g, destino=None):
+        self.g, self.destino = g, destino
         self.sub = None
 
     # ---------------------------------------------------------- quadros e controles
@@ -101,8 +101,11 @@ class Tela:
         m = self.g._visivel("TMsgBox")
         if m is not None:
             txt = " ".join(c.window_text() for c in m.descendants() if c.window_text()).strip()
+            if self.destino:                       # o texto do aviso é desenhado, não é um controle: só a imagem mostra
+                from .foto import foto
+                foto(m.handle, str(self.destino / "geo5_mensagem.png"))
             self.g._responder(m, ("OK",))
-            raise G.ErroGeo5(f"O GEO5 recusou um dado: {txt[:300]}")
+            raise G.ErroGeo5(f"O GEO5 mostrou um aviso ({txt[:200]})" + (f". Imagem do aviso: {self.destino / 'geo5_mensagem.png'}" if self.destino else ""))
 
     # ---------------------------------------------------------- dados do caso
     def pressao_minima(self, k):
@@ -279,13 +282,20 @@ def rodar(c, destino, pasta_exe=None, log=print):
         try:
             g.abrir()
             g.colar_dados_novo()
-            t = Tela(g)
+            t = Tela(g, destino)
             log("Preenchendo o muro no Gabion")
             t.pressao_minima(c["k_min"])
             t.materiais(c)
             t.geometria(c)
             t.resto(c)
-            t.capacidade(c["R"])
+            try:
+                t.capacidade(c["R"])
+            except G.ErroGeo5 as e:                # "Design principles were not met! Correct the geometry input!"
+                alto = [i + 1 for i, b in enumerate(c["blocos"]) if b["a"] > b["h"] + 1e-6]
+                if not alto:
+                    raise
+                raise G.ErroGeo5(f"{e} O recuo a do bloco {', '.join(map(str, alto))} é maior que a altura da caixa, e o Gabion já recusou essa forma. "
+                                 "Divida o degrau em mais fiadas, com recuo de no máximo a altura da caixa.") from e
             t.juntas(len(c["blocos"]) - 1)
             for titulo, quadro, nome in (("Geometria do muro (Geometry)", "Geometry", "geometria"),
                                          ("Terreno (Terrain)", "Terrain", "terreno"),
