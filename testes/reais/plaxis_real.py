@@ -6,6 +6,7 @@ Enquanto roda, mantém a trava <pasta de resultados>/../PLAXIS_EM_USO.lock (cria
 import json
 import os
 import secrets
+import socket
 import subprocess
 import sys
 import time
@@ -18,6 +19,16 @@ sys.path.insert(0, str(RAIZ))
 def abertos():
     s = subprocess.run(["tasklist", "/fi", "imagename eq Plaxis2D*", "/fo", "csv", "/nh"], capture_output=True, text=True, errors="replace").stdout
     return [ln.split('","')[1] for ln in s.splitlines() if ln.startswith('"Plaxis')]
+
+
+def porta_livre(p=10000):
+    """Primeira porta em que ninguém escuta: a 10000 pode ser de outro PLAXIS (o 3D, por exemplo)."""
+    for q in range(p, p + 50):
+        with socket.socket() as s:
+            s.settimeout(1)
+            if s.connect_ex(("127.0.0.1", q)):
+                return q
+    raise SystemExit("Nenhuma porta livre para o PLAXIS.")
 
 
 def main():
@@ -33,7 +44,8 @@ def main():
         if abertos():
             raise SystemExit("Há PLAXIS aberto: nada foi feito.")
         from gabiao.plaxis import entrada, fluxo, verificar
-        con = {"porta": 10000, "senha": secrets.token_hex(8)}
+        con = {"porta": porta_livre(), "senha": secrets.token_hex(8)}
+        print("porta", con["porta"], flush=True)
         proc = subprocess.Popen([fluxo.PROGRAMA, f"--AppServerPort={con['porta']}", f"--AppServerPassword={con['senha']}"])
         for _ in range(40):
             time.sleep(5)
