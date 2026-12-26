@@ -13,7 +13,12 @@ Pronto:
 O botão "Calcular no GEO5" monta o muro no Gabion, traz o relatório e as telas e compara com o cálculo próprio na memória. Usa o
 mouse e o teclado: não mexa no computador durante os cerca de 2 minutos da rodada, e deixe a tela desbloqueada. Regras e diferenças em `GEO5.md`.
 
-Não incluído: água atrás do muro, malha estendida (Mesh extension), resistência do solo na frente e estabilidade global.
+Não incluído no cálculo: água atrás do muro, malha estendida (Mesh extension) e resistência do solo na frente. A estabilidade global é feita no Slide.
+
+O botão "Verificar estabilidade global" monta o modelo do Slide 6.0 com a geometria, os solos, o nível d'água e as cargas do caso e o abre
+pronto para calcular. Antes, mostra o que falta informar. O corpo de gabiões entra como Mohr-Coulomb (φ da pedra e coesão calculada da tela), só com
+a pedra, ou sem poder ser atravessado, à escolha. O módulo é a pasta `slide_global/`, igual em todos os muros; `gabiao/para_slide.py` leva os dados deste
+programa a ele. O modelo fica em `resultados/`. Teste sem o Slide: `python testes/teste_slide.py`.
 
 Uso sem a interface: `python programa_geo5.py --caso exemplos/exemplo_6m.json --so-calculo`.
 Testes: `python testes/teste_calculo.py`. Dependências: `pip install -r requirements.txt`.

@@ -53,9 +53,20 @@ E e ν só entram no arquivo do GEO5, que exige o módulo do solo para importar 
 <section><h2>Resultado do cálculo próprio</h2><p id="msg" class="erro"></p><div id="quadro"></div>
 <button id="rodar" class="principal">Calcular no GEO5 e gerar memória</button> <button id="soMemoria">Só a memória, sem o GEO5</button>
 <p class="dica">O GEO5 abre no seu computador; não mexa nas janelas dele enquanto o cálculo roda.</p><pre id="log" hidden></pre><div id="saida"></div></section>
+<section><h2>Estabilidade global <small>Slide 6.0</small></h2>
+<button id="slide-global">Verificar estabilidade global</button>
+<p class="dica">Leva a geometria, os solos, o nível d'água e as cargas para o Slide e abre o modelo pronto para calcular. Antes de abrir,
+o programa mostra o que falta informar e deixa escolher a busca e os métodos.</p></section>
 <section><h2>Seção e forças na base</h2><div id="secao"></div></section>
 <section><h2>Tensões ativas no dorso</h2><div id="diagrama"></div></section>
 </div>
 </main>
-<script src="terrenos.js"></script><script src="cotas.js"></script><script src="app.js"></script><script src="otimizador.js"></script>
+<script src="terrenos.js"></script><script src="cotas.js"></script><script src="app.js"></script><script src="slide_global.js"></script><script src="otimizador.js"></script>
+<script>
+SlideGlobal.iniciar({
+  botao: document.getElementById("slide-global"), caso: () => caso,
+  gravar: (c, mudou) => { if (mudou) preencher(c); else caso.slide = c.slide; },
+  muro: "O corpo de gabiões entra como material Mohr-Coulomb; as superfícies podem atravessá-lo.",
+});
+</script>
 </body></html>
