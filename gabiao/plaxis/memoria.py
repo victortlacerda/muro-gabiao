@@ -103,7 +103,8 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
     d.tab("Conjuntos de dados (Soil and interfaces)", ["Identification", "uso", "Material model", "γunsat", "γsat", "E'ref (kPa)", "ν", "c'ref (kPa)", "φ' (°)", "ψ (°)"],
           [[esc(f"{m['id']} {m['nome']}"), m["uso"], m["modelo"], br(m["gammaUnsat"]), br(m["gammaSat"]), br(m["ERef"], 0), br(m["nu"])] + [br(m[k]) if k in m else "–" for k in ("cRef", "phi", "psi")] for m in M.materiais(c)])
     d.p("<b>3. Structures.</b> Um polígono (Create soil polygon) por bloco e por faixa de reaterro; uma Interface na base, em cada junta e nas costas do muro, com "
-        "Material mode Custom e o conjunto de dados da tabela a seguir; Line load com q<sub>y</sub> = −q sobre o terreno.")
+        "Material mode Custom e o conjunto de dados da tabela a seguir; Line load sobre o terreno com q<sub>y</sub> = −q·cos β, "
+        "sendo β a inclinação do trecho: q é por metro na horizontal e o PLAXIS conta a carga por metro da linha.")
     d.tab("Interfaces", ["Contato", "início (x; y)", "fim (x; y)", "Material", "Fase"],
           [[{"base": "Base", "junta": f"Junta {q.get('junta')}", "costas": f"Costas do bloco {q.get('bloco')}"}[q["tipo"]], f"({br(q['a'][0])}; {br(q['a'][1])})", f"({br(q['b'][0])}; {br(q['b'][1])})", M.material_do(q), f"F{q['fase']:02d}"] for q in geo["contatos"]])
     d.p(f"<b>4. Flow conditions.</b> Nível d'água global no fundo do modelo (y = {br(y0)} m): sem pressão de água.")

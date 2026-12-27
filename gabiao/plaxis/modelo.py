@@ -138,6 +138,12 @@ def geometria(c):
             "blocos": [[list(q) for q in b["pts"]] for b in g], "fundo": [(xmin, 0), (0, 0), pe, (xmax, pe[1])], "tem_frente": tem_frente}
 
 
+def qy(q, a, b):
+    """qy da Line load no trecho de a a b. O PLAXIS conta a carga por metro da linha e a sobrecarga q é por metro na horizontal:
+    em trecho com inclinação β, qy = −q·cos β."""
+    return -q * abs(b[0] - a[0]) / math.dist(a, b)
+
+
 def materiais(c):
     """Conjuntos de dados (Material sets) com os nomes do PLAXIS: solos, gabiões e contatos."""
     p, out = c["plaxis"], []
@@ -219,8 +225,9 @@ class Montador:
         cargas = []
         for a, b in geo["cargas"]:
             ln = achar(g.lineload(a, b), "LineLoad")
-            definir(log, ln, "qy_start", -c["q"])
-            opcional(log, "qy_end", lambda ln=ln: definir(log, ln, "qy_end", -c["q"]))
+            v = qy(c["q"], a, b)
+            definir(log, ln, "qy_start", v)
+            opcional(log, "qy_end", lambda ln=ln, v=v: definir(log, ln, "qy_end", v))
             cargas.append(ln)
         g.gotoflow()                                     # muro drenado: nível d'água no fundo do modelo
         wl = g.waterlevel((x0, y0), (x1, y0))

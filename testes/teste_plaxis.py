@@ -175,10 +175,26 @@ class Contas(unittest.TestCase):
 
 
 class Fluxo(unittest.TestCase):
+    def test_sobrecarga_em_trecho_inclinado(self):
+        """A força total das Line loads, por metro de linha, é q vezes a extensão horizontal carregada."""
+        for nome, inclinado in (("exemplo_berma", True), ("exemplo_degraus_frente", True), ("exemplo_6m", False)):
+            c = E.normalizar(json.loads((RAIZ / "exemplos" / f"{nome}.json").read_text(encoding="utf-8")))
+            cargas = M.geometria(c)["cargas"]
+            total = sum(-M.qy(c["q"], a, b) * math.dist(a, b) for a, b in cargas)
+            self.assertAlmostEqual(total, c["q"] * (cargas[-1][1][0] - cargas[0][0][0]), 6, msg=nome)
+            self.assertEqual(any(M.qy(c["q"], a, b) > -c["q"] + 1e-6 for a, b in cargas), inclinado, nome)
+
     def test_de_ponta_a_ponta(self):
+        from plxscripting import easy
+        easy.LOG.clear()
         for extra in ({}, {"terreno": TERRENOS[4], "R": None}, {"plaxis": {"modelo_gabiao": "Linear Elastic", "frente": "incluir", "u_adm": 0.01}}):
             r = F.executar(caso(**extra), con={"python": "nenhuma"}, log=lambda s: None)
             self.assertEqual(r["lido"]["faltou"], [])
+            c = E.normalizar(caso(**extra))                       # o valor que chega ao PLAXIS, nas duas pontas do trecho
+            enviado = {k: [round(v[1], 6) for o, v in easy.LOG if o.startswith("LineLoad") and v[0] == k] for k in ("qy_start", "qy_end")}
+            esperado = [round(M.qy(c["q"], *z), 6) for z in M.geometria(c)["cargas"]]
+            self.assertEqual(enviado, {"qy_start": esperado, "qy_end": esperado})
+            easy.LOG.clear()
             self.assertFalse([x for x in r["lido"]["log_api"] if "escala de cores" in str(x) or "Step" in str(x)])
             self.assertTrue([f["fase"] for f in r["info"]["fases"] if f["sem_arco"]][0].endswith(" sobrecarga"))
             b = r["v"]["base"]

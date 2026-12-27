@@ -36,6 +36,9 @@ Equilíbrio do muro com as forças lidas nas Interfaces: a sobra é de no máxim
 
 - As verificações usuais (deslizamento, tombamento, juntas, telas) não testam o plano que corta o próprio gabião; por isso o ΣMsf dá bem menos.
 - Com ψ = 0 no gabião (padrão), a resistência cai pelo fator de Davis: no exemplo de 6 m a conta dá 1,09 com ψ = 0 e 1,25 com ψ = φ.
+- Sobrecarga em trecho inclinado: o PLAXIS conta a Line load por metro da linha, e q é por metro na horizontal; `modelo.qy` usa −q·cos β por trecho.
+  Os casos com talude das duas tabelas foram rodados antes disso (26/12/2026), com qy = −q cheio: carga maior no talude (5,1% a 18°, 3,5% a 15°, 6,4% a 20°,
+  10,3% a 25°), a favor da segurança. Pelas contas de `plano.py`, com toda a sobrecarga 6,4% maior, os FS dos exemplos caem no máximo 1,2%. Falta rodar de novo no PLAXIS.
 - σt = 0 no gabião (Tension cut-off padrão) dava ΣMsf de 0,93 a 0,96. O gabião usa σt = mín(Rt/d; c/tan φ).
 - Clusters e Interfaces vizinhos precisam usar os mesmos vértices: 0,05 mm de fresta deixava a Interface no vazio (LogInfo 111).
 - LogInfo 101 e 111 são ruptura do solo. LogInfo 103 ("Load advancement procedure fails") é parada numérica: a fase é refeita com
