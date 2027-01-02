@@ -107,6 +107,20 @@ def calcular(c, geo, n=24):
     return melhor
 
 
+def fundacao_do_muro(bruto):
+    """FS da ruptura do solo sob a base com c e tan φ divididos pelo mesmo fator, para a tela e a memória do cálculo
+    manual: a mesma conta do otimizador. None quando a conta não se aplica ao caso."""
+    from ..otimizador import busca
+    try:
+        f = fundacao(*busca._para_reduzida(bruto))
+    except Exception:          # noqa: BLE001  (caso que o modelo do PLAXIS não monta: fica só a verificação com R)
+        return None
+    if not f:
+        return None
+    return {"FS": f["FS"], "req": next(p for k, _, _, p, _ in busca.CAMPOS if k == "FS_red"), "qu": f.get("qu"),
+            "Bl": f.get("Bl"), "solo": f.get("solo")}
+
+
 def fundacao(c, geo):
     """FS que divide c e tan φ (com o fator de Davis) até a base romper o solo de fundação: EN 1997-1, anexo D, com carga inclinada e excêntrica.
 

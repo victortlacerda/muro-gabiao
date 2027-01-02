@@ -56,6 +56,19 @@ def ok(b):
     return "atende" if b else '<b class="nok">NÃO ATENDE</b>'
 
 
+def aviso_fundacao(f):
+    """Por que os dois FS da fundação são diferentes e qual deles olhar."""
+    fr = f.get("reduzida")
+    if not fr:
+        return ""
+    return ((f"O FS de {br(f['FS'])} divide o R informado pela tensão na base: depende do valor de R digitado e não muda com o solo. "
+             if f["R"] else "")
+            + f"O FS de {br(fr['FS'])} sai do c e do φ do solo de fundação ({html.escape(fr["solo"] or "solo da base")}), divididos pelo mesmo fator "
+            "até a base romper, com a carga inclinada e excêntrica (EN 1997-1, anexo D). São definições diferentes e não se comparam "
+            "um a um. " + ("Ele fica abaixo do exigido: confira o R informado e a largura da base." if fr["FS"] < fr["req"] else
+                          "O otimizador exige os dois."))
+
+
 def quadro(r):
     """Linhas do quadro-resumo: (verificação, calculado, exigido, situação)."""
     e, f = r["externa"], r["fundacao"]
@@ -64,6 +77,10 @@ def quadro(r):
            ("Excentricidade na base", f"e/d = {br(f['e_rel'], 3)}", f"≤ {br(f['e_adm'], 3)}", f["ok_e"])]
     out.append(("Capacidade de carga da base", f"FS = {br(f['FS'])}", f"≥ {br(f['req'])}", f["ok"]) if f["R"] else
                ("Capacidade de carga da base", f"σ = {br(f['sigma'], 1)} kPa", "R não informado", None))
+    fr = f.get("reduzida")
+    if fr:                       # informativa: a aprovação do cálculo manual continua pelas verificações do GEO5
+        out.append(("Ruptura do solo sob a base com a resistência reduzida (c e tan φ divididos pelo FS)", f"FS = {br(fr['FS'])}",
+                    f"≥ {br(fr['req'])} no otimizador", fr["FS"] >= fr["req"]))
     for nome, pega in (("Tombamento nas juntas", lambda j: j["tombamento"]), ("Deslizamento nas juntas", lambda j: j["deslizamento"]),
                        ("Pressão lateral nas telas", lambda j: j["interna"].get("pressao")), ("Junta entre blocos", lambda j: j["interna"].get("junta"))):
         if r["juntas"]:
@@ -167,6 +184,10 @@ def gerar(c, r, geo=None):
         d.eq(f"FS = R/σ = {br(f['R'])}/{br(f['sigma'])} = {br(f['FS'])} {'≥' if f['ok'] else '&lt;'} {br(f['req'])} ({ok(f['ok'])})")
     else:
         d.p("<b>A capacidade de carga do solo de fundação não foi informada; esta verificação não foi feita.</b>")
+    fr = f.get("reduzida")
+    if fr:
+        d.eq(f"FS com a resistência reduzida = {br(fr['FS'])} (exigido no otimizador: {br(fr['req'])})")
+        d.p(aviso_fundacao(f))
     # ---------------------------------------------------------------- juntas
     if r["juntas"]:
         d.h2("Juntas entre blocos (Dimensioning)")

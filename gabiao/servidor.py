@@ -35,8 +35,10 @@ def _rodar(bruto, com_geo5, pasta_exe):
 def calcular(bruto):
     c = C.normalizar(bruto)
     r = calculo.calcular(c)
+    from .plaxis import plano
+    r["fundacao"]["reduzida"] = plano.fundacao_do_muro(bruto)
     svg, cotas = desenho.croqui(c)
-    return {"croqui": svg, "cotas": cotas, "quadro": memoria.quadro(r), "ok": r["ok"], "secao": desenho.secao(c, r), "diagrama": desenho.diagrama(r)}
+    return {"croqui": svg, "cotas": cotas, "quadro": memoria.quadro(r), "aviso": memoria.aviso_fundacao(r["fundacao"]), "ok": r["ok"], "secao": desenho.secao(c, r), "diagrama": desenho.diagrama(r)}
 
 
 class Tratador(BaseHTTPRequestHandler):

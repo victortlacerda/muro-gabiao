@@ -86,7 +86,7 @@ async function calcular() {
     if (n !== pedido) return;
     $("msg").textContent = "";
     $("quadro").innerHTML = "<table><tr><th>Verificação</th><th>Calculado</th><th>Exigido</th><th></th></tr>" + r.quadro.map(([a, b, c, s]) =>
-      `<tr><td>${a}</td><td>${b}</td><td>${c}</td><td class="${s === null ? "" : s ? "ok" : "nok"}">${s === null ? "não verificada" : s ? "atende" : "não atende"}</td></tr>`).join("") + "</table>";
+      `<tr><td>${a}</td><td>${b}</td><td>${c}</td><td class="${s === null ? "" : s ? "ok" : "nok"}">${s === null ? "não verificada" : s ? "atende" : "não atende"}</td></tr>`).join("") + "</table>" + (r.aviso ? `<p class="dica">${r.aviso}</p>` : "");
     cotas = r.cotas; Cotas.desenhar($("croqui"), r.croqui, cotas);
     $("secao").innerHTML = r.secao; $("diagrama").innerHTML = r.diagrama;
     $("rodar").disabled = $("soMemoria").disabled = rodando;
