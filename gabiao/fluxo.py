@@ -17,6 +17,8 @@ RESULTADOS = RAIZ / "resultados"
 def executar(bruto, com_geo5=True, pasta_exe=None, log=print):
     c = C.normalizar(bruto)
     r = calculo.calcular(c)
+    from .plaxis import plano
+    r["fundacao"]["reduzida"] = plano.fundacao_do_muro(bruto)
     limpo = re.sub(r"[^\w\-]+", "_", c["nome"]).strip("_")[:50] or "caso"
     dest = RESULTADOS / f"{time.strftime('%Y%m%d_%H%M%S')}_{limpo}"
     dest.mkdir(parents=True, exist_ok=True)
