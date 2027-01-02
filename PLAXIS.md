@@ -13,15 +13,15 @@ Código em `gabiao/plaxis/`: `entrada.py` (campos e conferência), `modelo.py` (
   equilibra a tensão normal lida nas costas.
 - R/σ, telas (Rs) e união (Rt) são contas do programa com essas forças; o PLAXIS não as faz.
 
-## Conferido no PLAXIS 2D 2024.2 real (25/12/2026)
+## Conferido no PLAXIS 2D 2024.2 real (25/12/2026; berma e degraus de novo em 02/01/2027)
 
 | Caso | ΣMsf no PLAXIS | Plano dos gabiões | Fundação | Junta mais fraca | Como rompe |
 |---|---|---|---|---|---|
 | `exemplos/exemplo_6m` | 1,576 | 1,82 | 1,55 | 1,60 | fundação sob a ponta da base |
-| `exemplos/exemplo_berma` | 1,687 | 2,08 | 1,54 | 1,55 | fundação sob a ponta da base |
-| `exemplos/exemplo_degraus_frente` | 1,716 | 2,03 | 1,64 | 1,46 | os blocos acima da base avançam com a cunha de solo |
+| `exemplos/exemplo_berma` | 1,692 | 2,08 | 1,54 | 1,55 | fundação sob a ponta da base |
+| `exemplos/exemplo_degraus_frente` | 1,73 com o muro andando; 1,613 no fim | 2,03 | 1,64 | 1,46 | os blocos acima da base avançam com a cunha de solo |
 
-O menor dos três valores ficou de 2% a 15% abaixo do ΣMsf nestes casos (contas em `plano.py`). Formas anteriores, que não atendiam:
+O menor dos três valores ficou de 2% a 16% abaixo do ΣMsf da ruptura do muro nestes casos (contas em `plano.py`). Formas anteriores, que não atendiam:
 
 | Caso | ΣMsf no PLAXIS | Plano dos gabiões | Fundação | O que mandou |
 |---|---|---|---|---|
@@ -37,8 +37,12 @@ Equilíbrio do muro com as forças lidas nas Interfaces: a sobra é de no máxim
 - As verificações usuais (deslizamento, tombamento, juntas, telas) não testam o plano que corta o próprio gabião; por isso o ΣMsf dá bem menos.
 - Com ψ = 0 no gabião (padrão), a resistência cai pelo fator de Davis: no exemplo de 6 m a conta dá 1,09 com ψ = 0 e 1,25 com ψ = φ.
 - Sobrecarga em trecho inclinado: o PLAXIS conta a Line load por metro da linha, e q é por metro na horizontal; `modelo.qy` usa −q·cos β por trecho.
-  Os casos com talude das duas tabelas foram rodados antes disso (26/12/2026), com qy = −q cheio: carga maior no talude (5,1% a 18°, 3,5% a 15°, 6,4% a 20°,
-  10,3% a 25°), a favor da segurança. Pelas contas de `plano.py`, com toda a sobrecarga 6,4% maior, os FS dos exemplos caem no máximo 1,2%. Falta rodar de novo no PLAXIS.
+  Os casos com talude da segunda tabela foram rodados com qy = −q cheio (até 26/12/2026): carga maior no talude (6,4% a 20°, 10,3% a 25°), a favor da
+  segurança. Com a correção, o exemplo da berma passou de 1,687 para 1,692.
+- Exemplo dos degraus: com 100 passos a Safety terminou com o código 110 (precisão do último passo, ΣMsf 1,724). Com 150, a curva ficou em 1,72 a 1,73 até 26 cm
+  de movimento do topo; depois a ruptura passou para o canto do talude junto ao topo do muro, sem coesão, e o valor caiu para 1,61. O quadro usa o menor e o
+  programa avisa (`verificar._mudou`).
+- LogInfo 110 na Safety: o programa recalcula com 1,5 vez os passos, até três vezes, e registra na memória.
 - σt = 0 no gabião (Tension cut-off padrão) dava ΣMsf de 0,93 a 0,96. O gabião usa σt = mín(Rt/d; c/tan φ).
 - Clusters e Interfaces vizinhos precisam usar os mesmos vértices: 0,05 mm de fresta deixava a Interface no vazio (LogInfo 111).
 - LogInfo 101 e 111 são ruptura do solo. LogInfo 103 ("Load advancement procedure fails") é parada numérica: a fase é refeita com

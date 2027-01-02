@@ -165,6 +165,12 @@ class Contas(unittest.TestCase):
         self.assertTrue(V.ruptura_local([(min(k, 5), 1.5) for k in range(20)]))
         self.assertFalse(V.ruptura_local([(k, 1.5) for k in range(20)]))
 
+    def test_ruptura_que_muda_de_lugar(self):
+        anda = [(.1, 1.0), (4, 1.3), (20, 1.71), (38, 1.72), (105, 1.726), (208, 1.73), (257, 1.725)]
+        self.assertEqual(V._mudou([*anda, (258.3, 1.596), (258.4, 1.617), (258.5, 1.612), (258.6, 1.611), (258.7, 1.613)]), 1.73)
+        self.assertIsNone(V._mudou([*anda, (400, 1.725), (600, 1.726)]))
+        self.assertIsNone(V._mudou([(.1, 1.0), (5, 1.4), (8, 1.45), (20, 1.42), (60, 1.41), (200, 1.41)]))   # pico e patamar com o muro andando
+
     def test_empuxo_nas_costas_aponta_para_a_frente_e_para_baixo(self):
         c = E.normalizar(caso(inclinacao=0))
         g = M.geometria(c)
@@ -206,6 +212,19 @@ class Fluxo(unittest.TestCase):
             for proibido in ("GEO5", "Slide", "None", "nan"):
                 self.assertNotIn(proibido, t)
             self.assertEqual(r["v"]["ok"], "u_adm" not in extra.get("plaxis", {}) and all(s is not False for *_, s in V.quadro(E.normalizar(caso(**extra)), r["v"])))
+
+    def test_safety_sem_precisao_no_ultimo_passo(self):
+        from plxscripting import easy
+        try:
+            easy.PASSOS_MIN = 200                              # 100 → 150 → 225
+            r = F.executar(caso(), con={"python": "nenhuma"}, log=lambda s: None)
+            self.assertEqual(r["info"]["fases"][-1]["passos_refeita"], 225)
+            self.assertIn("Max steps = 225", Path(r["html"]).read_text(encoding="utf-8"))
+            easy.PASSOS_MIN = 10 ** 6                          # depois de três tentativas, o programa para e diz o código
+            with self.assertRaisesRegex(Exception, "LogInfo 110"):
+                F.executar(caso(), con={"python": "nenhuma"}, log=lambda s: None)
+        finally:
+            easy.PASSOS_MIN = 0
 
     def test_sem_plaxis(self):
         r = F.executar(caso(), com_plaxis=False, log=lambda s: None)

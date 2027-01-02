@@ -64,7 +64,19 @@ def ruptura_local(curva):
     if len(curva) < 8:
         return None
     meio, fim = curva[len(curva) // 2][0], curva[-1][0]
-    return abs(fim - meio) < 0.05 * max(abs(meio), K.EPS)
+    return abs(fim - meio) < 0.05 * max(abs(meio), K.EPS) or _mudou(curva) is not None
+
+
+def _mudou(curva):
+    """Maior ΣMsf com o muro ainda andando, se no fim da curva o valor caiu para outro patamar em que o topo quase não anda; senão, None.
+    Patamar final: os últimos passos a até 1% do último valor."""
+    fim, i = curva[-1], len(curva) - 1
+    while i > 0 and abs(curva[i - 1][1] / fim[1] - 1) <= 0.01:
+        i -= 1
+    antes = max((m for _, m in curva[:i]), default=0)
+    if len(curva) - i >= 3 and antes > 1.01 * fim[1] and abs(fim[0] - curva[i][0]) < 0.05 * abs(fim[0]):
+        return antes
+    return None
 
 
 def verificar(c, info, lido):
@@ -110,6 +122,9 @@ def verificar(c, info, lido):
     if out["local"]:
         out["avisos"].append("No patamar do ΣMsf o topo do muro parou de andar: o que rompeu foi um pedaço de solo longe do muro, em geral a borda de um talude ou da "
                              "sobrecarga. O ΣMsf mostrado é o dessa ruptura; o do muro é maior. Confira na figura do mecanismo.")
+        antes = _mudou(cv)
+        if antes:
+            out["avisos"].append(f"Antes disso, com o muro ainda andando, o ΣMsf chegou a {antes:.2f}. O valor do quadro é o menor, o do fim do cálculo.".replace(".", ",", 1))
     ta = plano.talude(c, geo)
     if ta and ta["FS"] < p["FS_global"] and not ta["coesao"]:
         out["avisos"].append(f"O talude atrás do muro tem FS próprio de {ta['FS']:.2f} (tan φ'/tan β), menor que o ΣMsf mínimo. ".replace(".", ",", 1) +

@@ -257,6 +257,7 @@ class Montador:
         f = self._fase(ant, f"F{len(geo['fases']) + 1:02d} Safety", p["passos_safety"], True)
         definir(log, f, "DeformCalcType", "Safety")
         definir(log, f.Deform, "UseDefaultIterationParams", False)
+        self.passos_safety = p["passos_safety"]
         definir(log, f.Deform, "MaxSteps", p["passos_safety"])      # de novo: trocar para Safety devolve Max steps a 100
         n = min(p["passos_safety"], 40)                  # passos guardados para a curva do ΣMsf (cerca de 4 MB cada um)
         opcional(log, "MaxStepsStored", lambda: f.setproperties("MaxStepsStored", n), lambda: setattr(f, "MaxStepsStored", n))
@@ -272,7 +273,7 @@ class Montador:
         return f
 
     def calcular(self):
-        t0, saida, sem_arco = time.time(), [], set()
+        t0, saida, sem_arco, tentativas = time.time(), [], set(), 0
         self.g_i.calculate()
         # "Load advancement procedure fails, try manual control" (LogInfo 103) é falha do avanço automático da carga, não ruptura.
         # Reference Manual 2D, 7.8.2: recalcular a fase com o Arc-length control desligado; aqui também com passos de
@@ -290,10 +291,22 @@ class Montador:
             for _, f in self.fases[k:]:                  # a fase refeita e as que dependem dela
                 definir(self.log, f, "ShouldCalculate", True)
             self.g_i.calculate()
+        # LogInfo 110: os passos da Safety acabaram e só o último não atingiu a precisão. O Reference Manual 2D (Calculation warning and
+        # errors) manda aumentar Max steps. O ΣMsf só vale depois de um cálculo que termina sem esse aviso.
+        ident, f = self.fases[-1]
+        while tentativas < 3 and ident.endswith("Safety") and str(valor(f.LogInfo)) == "110":
+            tentativas += 1
+            self.passos_safety = math.ceil(self.passos_safety * 1.5)
+            self.avisar(f"Recalculando a fase {ident} com Max steps {self.passos_safety}: o último passo não atingiu a precisão…")
+            definir(self.log, f.Deform, "MaxSteps", self.passos_safety)
+            definir(self.log, f, "ShouldCalculate", True)
+            self.g_i.calculate()
         for ident, f in self.fases:
             r = {"fase": ident, "ok": str(valor(getattr(f, "CalculationResult", None))) in ("1", "OK", "True"), "sem_arco": ident in sem_arco}
             r["LogInfo"] = opcional(self.log, "LogInfo", lambda f=f: str(valor(f.LogInfo)))
             if ident.endswith("Safety"):
+                if tentativas:
+                    r["passos_refeita"] = self.passos_safety
                 r["SumMsf"] = opcional(self.log, "SumMsf", lambda f=f: float(valor(f.Reached.SumMsf)))
             saida.append(r)
         return saida, round(time.time() - t0, 1)

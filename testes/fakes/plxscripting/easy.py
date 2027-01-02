@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 
 LOG = []
+PASSOS_MIN = 0        # abaixo disso a Safety falsa termina com o código 110 (precisão do último passo)
 
 
 class Obj:
@@ -77,7 +78,10 @@ class Entrada:
                 f.CalculationResult, f.LogInfo = 2, "103"  # como no PLAXIS real: o avanço automático da carga falha
                 break
         assert self.Phases[-1].DeformCalcType == "Safety"
-        self.Phases[-1].Reached.SumMsf = 1.62
+        s = self.Phases[-1]
+        s.Reached.SumMsf = 1.62
+        if s.LogInfo == "0" and s.Deform.MaxSteps < PASSOS_MIN:
+            s.CalculationResult, s.LogInfo = 2, "110"
 
     def save(self, arq): Path(arq).write_text("falso")
     def view(self, f): return 10001

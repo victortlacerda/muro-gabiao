@@ -117,6 +117,10 @@ def gerar(c, r, geo, info=None, lido=None, v=None):
     if info and any(f.get("sem_arco") for f in info["fases"]):
         d.p("Nas fases marcadas, o PLAXIS parou com a mensagem “Load advancement procedure fails, try manual control”: o avanço automático da carga falhou, sem ruptura do solo. "
             "Como indica o Reference Manual 2D (item 7.8.2), a fase foi recalculada com o Arc-length control desligado e Max load fraction per step 0,02, e chegou ao carregamento completo.")
+    refeita = next((f["passos_refeita"] for f in info["fases"] if f.get("passos_refeita")), None) if info else None
+    if refeita:
+        d.p(f"Com Max steps = {p['passos_safety']}, a fase Safety usou todos os passos e o último não atingiu a precisão (código 110, “Accuracy condition not reached in last step”). "
+            f"Como indica o Reference Manual 2D, ela foi recalculada com mais passos: Max steps = {refeita}.")
     # ---------------------------------------------------------------- resultados
     if v:
         fonte = "PLAXIS 2D"
